@@ -50,7 +50,9 @@ main{max-width:1080px;margin:0 auto;padding:20px 16px 48px;display:grid;gap:20px
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media (min-width:760px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:4px;border-top:4px solid var(--line);text-decoration:none;color:inherit;min-width:0}
-.tile.a{border-top-color:var(--eco)} .tile.b{border-top-color:var(--eco2)} .tile.k{border-top-color:var(--ink)} .tile.g{border-top-color:var(--up)}
+.tile.a{border-top-color:var(--eco)} .tile.b{border-top-color:var(--eco2)} .tile.k{border-top-color:var(--ink)} .tile.g{border-top-color:var(--up)} .tile.r{border-top-color:var(--down)}
+@media (max-width:759px){.tiles.t5>:last-child{grid-column:span 2}}
+@media (min-width:1000px){.tiles.t5{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .tile .lbl{font-size:.82rem;color:var(--muted);font-weight:500}
 .tile .val{font-family:var(--display);font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
 .tile .val small{font-size:.9rem;font-weight:500;color:var(--muted)}
