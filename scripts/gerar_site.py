@@ -2969,7 +2969,7 @@ def pg_sobre(B: Base) -> str:
                  '<li><strong>Taxa de desocupação:</strong> IBGE, PNAD Contínua (SIDRA, tabelas 4099 e 6381).</li>'
                  '<li><strong>Vagas formais:</strong> Novo Caged, do Ministério do Trabalho e Emprego; o saldo do mês é a variação do estoque de empregos formais (série 28763 do SGS, Banco Central).</li>'
                  '<li><strong>Bolsa Família por município:</strong> Ministério do Desenvolvimento e Assistência Social (MDS), Matriz de Informação Social (MI Social); quando o MI Social está fora do ar, a lista mensal de pagamentos do Novo Bolsa Família do Portal da Transparência da Controladoria-Geral da União (CGU), que traz famílias e valor, mas não o número de pessoas; população estimada pelo IBGE (SIDRA, tabela 6579).</li>'
-                 '<li><strong>Municípios:</strong> IBGE, PIB dos Municípios (SIDRA, tabela 5938) e população estimada (tabela 6579); contas das prefeituras do Tesouro Nacional, Declaração de Contas Anuais (Siconfi).</li>'
+                 '<li><strong>Municípios:</strong> IBGE, PIB dos Municípios (SIDRA, tabela 5938) e população estimada (tabela 6579); contas das prefeituras do Tesouro Nacional, Declaração de Contas Anuais (Siconfi); dívida das prefeituras do Relatório de Gestão Fiscal, Anexo 2 (Siconfi).</li>'
                  '<li><strong>IPCA do Brasil:</strong> IBGE, pelas séries 433 e 13522 do Banco Central.</li>'
                  '<li><strong>IPCA por região:</strong> IBGE, Sistema IBGE de Recuperação Automática (SIDRA), tabela 7060.</li>'
                  '<li><strong>Composição do IPCA:</strong> IBGE, SIDRA, tabela 7060 (variação e peso mensal de cada grupo e item); a contribuição de cada um é o peso vezes a variação.</li>'
@@ -3839,6 +3839,62 @@ def fpm_csv(B: Base) -> None:
                                 "linhas": linhas}
 
 
+DIVIDA_LIMITE, DIVIDA_ALERTA = 120.0, 108.0
+
+
+def brl_sinal(v: float) -> str:
+    return ("−" + brl_abrev(-v)) if v < 0 else brl_abrev(v)
+
+
+def card_divida_mun(B: Base, m: dict) -> str:
+    """Dívida da prefeitura (RGF, Anexo 2): dívida total, dívida líquida, % da receita corrente líquida e composição."""
+    d = (B.divida or {}).get(m["cod"])
+    if not d:
+        return ""
+    dc, dcl, pct, rcl = d["dc"], d["dcl"], d["pct"], d["rcl"]
+    if dcl <= 0:
+        situ = (f'Descontado o dinheiro em caixa, a dívida líquida é <strong>negativa ({brl_sinal(dcl)})</strong>: a prefeitura tem mais recursos '
+                f'do que dívidas. O limite do Senado, de {nf(DIVIDA_LIMITE, 0)}% da receita corrente líquida, está longe.')
+        chip = '<span class="chg up">● caixa maior que a dívida</span>'
+    else:
+        faixa = ("acima do limite do Senado" if pct > DIVIDA_LIMITE else "acima do limite de alerta da LRF" if pct > DIVIDA_ALERTA
+                 else "dentro do limite")
+        situ = (f'Descontado o dinheiro em caixa, a dívida líquida é de <strong>{brl_abrev(dcl)}</strong>, ou <strong>{nf(pct, 1)}%</strong> '
+                f'da receita corrente líquida ({brl_abrev(rcl)} em 12 meses). O limite do Senado para municípios é {nf(DIVIDA_LIMITE, 0)}%, '
+                f'com alerta em {nf(DIVIDA_ALERTA, 0)}%: a cidade está {faixa}.')
+        k = "down" if pct > DIVIDA_ALERTA else "flat"
+        chip = f'<span class="chg {k}">● limite: {nf(DIVIDA_LIMITE, 0)}%</span>'
+    pct_txt = (nf(pct, 1) + "%") if dcl > 0 else "0%"
+    tiles = [tile("Dívida total", *brl_partes(dc), f'<span class="chg flat">● R$ {nf(dc / m["pop"], 0)} por habitante</span>', "r"),
+             tile("Dívida líquida (menos o caixa)", *(brl_partes(dcl) if dcl > 0 else ("R$ 0", "")),
+                  f'<span class="chg flat">● R$ {nf(max(dcl, 0) / m["pop"], 0)} por habitante</span>', "k"),
+             tile("Dívida líquida / receita", pct_txt, "da receita corrente líquida", chip, "b")]
+    w = min(max(pct, 0), 150) / 150 * 100
+    cor = "var(--down)" if pct > DIVIDA_ALERTA else "var(--eco)"
+    barra = (f'<div class="divbar" role="img" aria-label="Dívida líquida em {pct_txt} da receita; limite de {nf(DIVIDA_LIMITE, 0)}%">'
+             f'<span class="fill" style="width:{w:.1f}%;background:{cor}"></span><span class="lim" style="left:{DIVIDA_LIMITE / 150 * 100:.1f}%"></span>'
+             f'<span class="alerta" style="left:{DIVIDA_ALERTA / 150 * 100:.1f}%"></span></div>'
+             f'<div class="divbar-leg small"><span>0%</span><span>alerta {nf(DIVIDA_ALERTA, 0)}% · limite {nf(DIVIDA_LIMITE, 0)}%</span><span>150%</span></div>')
+    comp = ""
+    if d.get("comp"):
+        tc = sum(d["comp"].values()) or 1
+        linhas = sorted(d["comp"].items(), key=lambda kv: -kv[1])
+        comp = ('<h3 class="sub">Do que é feita a dívida</h3>' +
+                hbarras([(esc(n), v, brl_abrev(v), f"{nf(v / tc * 100, 0)}% da dívida total") for n, v in linhas]))
+    antes = ""
+    if d.get("dc_ant"):
+        v = (dc / d["dc_ant"] - 1) * 100 if d["dc_ant"] > 0 else None
+        antes = (f' No fim de {d["ano"] - 1}, a dívida total era de {brl_abrev(d["dc_ant"])}'
+                 + (f' ({"alta" if v > 0 else "queda"} de {nf(abs(v), 1)}%)' if v is not None and abs(v) >= 0.05 else "") + ".")
+    texto = (f'<p>A prefeitura de {esc(m["nome"])} devia <strong>{brl_abrev(dc)}</strong> ao fim do {esc(d["periodo"])}, somando empréstimos, '
+             f'financiamentos, parcelamentos e precatórios vencidos.{antes} {situ}</p>')
+    return card(cab(f"Dívida da prefeitura de {esc(m['nome'])}", f'<span class="src">{esc(d["periodo"])}</span>') + texto +
+                f'<div class="tiles t3">{"".join(tiles)}</div>' + barra + comp +
+                '<span class="src">Fonte: Tesouro Nacional, Siconfi (Relatório de Gestão Fiscal, Anexo 2), com os números informados pela prefeitura. '
+                'A dívida consolidada não inclui as contas do dia a dia ainda não pagas (restos a pagar). '
+                '<a href="/dados/municipios-divida.csv" download>Baixar CSV da dívida das cidades</a></span>')
+
+
 def pg_mun(B: Base, m: dict) -> str:
     x = B.mun
     uf = x["uf"][m["uf2"]]
@@ -3884,10 +3940,11 @@ def pg_mun(B: Base, m: dict) -> str:
                      'Assim que houver dado, a ficha mostra de onde vem e para onde vai o dinheiro.</p>')
         dest = aviso
     corpo = (f'{hero}<div class="tiles{" t5" if len(tiles) == 5 else ""}">{"".join(tiles)}</div>'
-             f'{colunas(graf) if len(graf) > 1 else "".join(graf)}{comp}{dest}{card_fpm_mun(B, m)}{card_emp_mun(B, m)}{card_sal_mun(B, m)}{mun_busca_html(B, "Busque outra cidade")}{mun_mesmo_porte(B, m)}{mun_links_irmaos(B, m)}'
+             f'{colunas(graf) if len(graf) > 1 else "".join(graf)}{comp}{dest}{card_divida_mun(B, m)}{card_fpm_mun(B, m)}{card_emp_mun(B, m)}{card_sal_mun(B, m)}{mun_busca_html(B, "Busque outra cidade")}{mun_mesmo_porte(B, m)}{mun_links_irmaos(B, m)}'
              + card(mun_texto(B) + f'<p class="small"><a href="/municipios/{uf["slug"]}/">Ver as cidades {uf_de(m["uf2"], esc(uf["nome"]))}</a> · <a href="/municipios/">Municípios do Brasil</a></p>'))
     desc = (f"A população de {nome} é de {nf(m['pop'], 0)} habitantes ({x['pop_ano']}) e o PIB é de {brl_abrev(m['pib'])} em {x['pib_ano']} (R$ {nf(m['pc'], 0)} per capita)"
-            + (f", receita da prefeitura de {brl_abrev(c['rec']['total'])} e gastos por área" if c else "") + ". Dados oficiais do IBGE e do Tesouro Nacional.")
+            + (f", receita da prefeitura de {brl_abrev(c['rec']['total'])} e gastos por área" if c else "")
+            + (f", dívida de {brl_abrev(B.divida[m['cod']]['dc'])}" if (B.divida or {}).get(m["cod"]) else "") + ". Dados oficiais do IBGE e do Tesouro Nacional.")
     cidade = []
     if m["links"].get("voo"):
         cidade.append(("voo", m["links"]["voo"], f"Voos de {m['nome']}", "Atrasos e cancelamentos no aeroporto da cidade"))
@@ -4414,7 +4471,7 @@ def resumos_home(B: Base) -> str:
     return f'<div class="cols">{"".join(cards)}</div>' if cards else ""
 
 
-LLMS_TXT = '# Economia em Números\n\n> Indicadores da economia brasileira (juros, inflação, emprego, atividade, câmbio, contas públicas, crédito) e dados por município, como Bolsa Família e PIB, em páginas simples e atualizadas a partir de fontes oficiais.\n\nCada indicador tem página própria com valor mais recente, variação, série histórica e link para a fonte oficial. As páginas de município juntam população, PIB, contas da prefeitura, emprego formal e Bolsa Família.\n\n## Principais páginas\n- [Resumo](__BASE__/resumo/): os principais números da economia hoje\n- [Juros e Selic](__BASE__/juros/): meta da Selic, decisões e atas do Copom, expectativas do Boletim Focus\n- [Histórico do Boletim Focus](__BASE__/juros/focus/): como as projeções do mercado para IPCA, Selic, PIB e dólar mudaram semana a semana\n- [Inflação](__BASE__/inflacao/): IPCA do Brasil, por região e por grupo e item\n- [Emprego](__BASE__/emprego/): desocupação (PNAD) e vagas formais (Novo Caged)\n- [Cidades que mais criaram empregos](__BASE__/emprego/cidades/): saldo de vagas com carteira em 12 meses em cada município, por estado e setor (Novo Caged)\n- [Salário por profissão](__BASE__/salarios/): salário de contratação de cada profissão no Brasil, por estado e cidade (Novo Caged)\n- [Atividade](__BASE__/atividade/): PIB e IBC-Br\n- [Indústria e varejo](__BASE__/industria-e-varejo/): produção industrial e vendas no varejo\n- [Câmbio](__BASE__/cambio/): dólar\n- [Crédito](__BASE__/credito/): crédito e inadimplência das famílias\n- [Contas públicas](__BASE__/contas-publicas/)\n- [Setor externo](__BASE__/setor-externo/)\n- [Bolsa Família por município](__BASE__/bolsa-familia/): famílias e valor pago em cada município\n- [Municípios](__BASE__/municipios/): PIB, população e contas das prefeituras\n- [Calculadora](__BASE__/calculadora/): correção de valores por indicadores\n- [Reajuste de aluguel](__BASE__/calculadora/reajuste-de-aluguel/): IGP-M, IPCA, INPC e IGP-DI acumulados em 12 meses para cada mês de aniversário do contrato\n- [Dados abertos](__BASE__/dados/): tabelas para baixar\n- [Como funciona](__BASE__/sobre/): fonte de cada série\n\n## Fontes\n- IBGE (SIDRA), Banco Central (SGS, Focus, Copom), Ministério do Trabalho e Emprego (Novo Caged), MDS e CGU (Bolsa Família) e Tesouro Nacional (Siconfi).\n- A lista completa de séries e tabelas está em __BASE__/sobre/.\n\n## Como citar\n- Cite o nome do portal e o link da página usada. Os dados são públicos e os links levam à fonte oficial.\n- Cada página mostra o período dos dados. Informe o período ao usar um número.\n- O portal é independente e não tem ligação com governo, empresas ou instituições financeiras.\n\n## Família em Números\nPortais independentes de dados públicos do Brasil: Óleo em Números (https://oleoemnumeros.com.br), Comex em Números (https://comexemnumeros.com.br), Voo em Números (https://vooemnumeros.com.br), Economia em Números (https://economiaemnumeros.com.br) e Imóveis em Números (https://imoveisemnumeros.com.br).\n\n## Contato\n- Erros, sugestões e pedidos de dados: __BASE__/contato/\n'
+LLMS_TXT = '# Economia em Números\n\n> Indicadores da economia brasileira (juros, inflação, emprego, atividade, câmbio, contas públicas, crédito) e dados por município, como Bolsa Família e PIB, em páginas simples e atualizadas a partir de fontes oficiais.\n\nCada indicador tem página própria com valor mais recente, variação, série histórica e link para a fonte oficial. As páginas de município juntam população, PIB, contas da prefeitura, emprego formal e Bolsa Família.\n\n## Principais páginas\n- [Resumo](__BASE__/resumo/): os principais números da economia hoje\n- [Juros e Selic](__BASE__/juros/): meta da Selic, decisões e atas do Copom, expectativas do Boletim Focus\n- [Histórico do Boletim Focus](__BASE__/juros/focus/): como as projeções do mercado para IPCA, Selic, PIB e dólar mudaram semana a semana\n- [Inflação](__BASE__/inflacao/): IPCA do Brasil, por região e por grupo e item\n- [Emprego](__BASE__/emprego/): desocupação (PNAD) e vagas formais (Novo Caged)\n- [Cidades que mais criaram empregos](__BASE__/emprego/cidades/): saldo de vagas com carteira em 12 meses em cada município, por estado e setor (Novo Caged)\n- [Salário por profissão](__BASE__/salarios/): salário de contratação de cada profissão no Brasil, por estado e cidade (Novo Caged)\n- [Atividade](__BASE__/atividade/): PIB e IBC-Br\n- [Indústria e varejo](__BASE__/industria-e-varejo/): produção industrial e vendas no varejo\n- [Câmbio](__BASE__/cambio/): dólar\n- [Crédito](__BASE__/credito/): crédito e inadimplência das famílias\n- [Contas públicas](__BASE__/contas-publicas/)\n- [Setor externo](__BASE__/setor-externo/)\n- [Bolsa Família por município](__BASE__/bolsa-familia/): famílias e valor pago em cada município\n- [Municípios](__BASE__/municipios/): PIB, população, contas e dívida das prefeituras\n- [Calculadora](__BASE__/calculadora/): correção de valores por indicadores\n- [Reajuste de aluguel](__BASE__/calculadora/reajuste-de-aluguel/): IGP-M, IPCA, INPC e IGP-DI acumulados em 12 meses para cada mês de aniversário do contrato\n- [Dados abertos](__BASE__/dados/): tabelas para baixar\n- [Como funciona](__BASE__/sobre/): fonte de cada série\n\n## Fontes\n- IBGE (SIDRA), Banco Central (SGS, Focus, Copom), Ministério do Trabalho e Emprego (Novo Caged), MDS e CGU (Bolsa Família) e Tesouro Nacional (Siconfi).\n- A lista completa de séries e tabelas está em __BASE__/sobre/.\n\n## Como citar\n- Cite o nome do portal e o link da página usada. Os dados são públicos e os links levam à fonte oficial.\n- Cada página mostra o período dos dados. Informe o período ao usar um número.\n- O portal é independente e não tem ligação com governo, empresas ou instituições financeiras.\n\n## Família em Números\nPortais independentes de dados públicos do Brasil: Óleo em Números (https://oleoemnumeros.com.br), Comex em Números (https://comexemnumeros.com.br), Voo em Números (https://vooemnumeros.com.br), Economia em Números (https://economiaemnumeros.com.br) e Imóveis em Números (https://imoveisemnumeros.com.br).\n\n## Contato\n- Erros, sugestões e pedidos de dados: __BASE__/contato/\n'
 
 
 # ---------------------------------------------------------------- Juros dos bancos (Banco Central, taxaJuros v2)
@@ -4803,10 +4860,28 @@ def pg_juros_banco(B: Base, b: dict) -> str:
                   hero + "".join(blocos), JUROS_URL, [(JUROS_URL, "Juros dos bancos"), (None, b["nome"])])
 
 
+def divida_prepara(caminho, B) -> dict | None:
+    """data/dividas.json (scripts/dividas.py) -> {código IBGE: dívida da prefeitura}, só para cidades com ficha; também o CSV."""
+    if not caminho or not Path(caminho).exists() or not B.tem_mun:
+        return None
+    d = json.loads(Path(caminho).read_text(encoding="utf-8")).get("mun") or {}
+    mm = B.mun["mun"]
+    out = {c: v for c, v in d.items() if c in mm and mm[c]["ficha"]}
+    if not out:
+        return None
+    linhas = [(c, mm[c]["nome"], mm[c]["sigla"], v["periodo"], v["dc"], v["deducoes"], v["dcl"], v["rcl"], v["pct"])
+              for c, v in sorted(out.items(), key=lambda kv: (mm[kv[0]]["sigla"], mm[kv[0]]["nome"]))]
+    B.csvs["municipios-divida"] = {"titulo": "Dívida das prefeituras (cidades com ficha)", "fonte": "Tesouro Nacional, Siconfi (RGF, Anexo 2)",
+                                   "ultimo": "último relatório de cada prefeitura", "grupo": "Municípios",
+                                   "cab": ["Código IBGE", "Município", "UF", "Período", "Dívida consolidada (R$)", "Deduções: caixa e haveres (R$)",
+                                           "Dívida consolidada líquida (R$)", "Receita corrente líquida ajustada (R$)", "% DCL / RCL"], "linhas": linhas}
+    return out
+
+
 def gerar(dados_path: Path, saida: Path, calendario_path: Path = RAIZ / "data" / "copom_calendario.json", hoje: dt.date | None = None,
           resumos_path: Path = RAIZ / "data" / "copom_resumos.json", bf_path: Path | None = None, mun_path: Path | None = None,
           juros_path: Path | None = None, salarios_path: Path | None = None,
-          emprego_path: Path | None = None, transf_path: Path | None = None) -> list:
+          emprego_path: Path | None = None, transf_path: Path | None = None, divida_path: Path | None = None) -> list:
     dados = json.loads(dados_path.read_text(encoding="utf-8"))
     cal = json.loads(calendario_path.read_text(encoding="utf-8"))
     resumos = json.loads(resumos_path.read_text(encoding="utf-8")) if resumos_path.exists() else {}
@@ -4820,6 +4895,7 @@ def gerar(dados_path: Path, saida: Path, calendario_path: Path = RAIZ / "data" /
     _e = json.loads(Path(emprego_path).read_text(encoding="utf-8")) if emprego_path and Path(emprego_path).exists() else None
     B.emp = emp_prepara(_e, B.mun) if _e and _e.get("mun") and B.tem_mun else None
     B.fpm = fpm_prepara(Path(transf_path), B.mun, hoje) if transf_path and B.tem_mun else None
+    B.divida = divida_prepara(divida_path, B)
     resumos_preparar(B, dados_path.parent / "resumos")
     if saida.exists():
         shutil.rmtree(saida)
@@ -4961,9 +5037,10 @@ def main():
     ap.add_argument("--salarios", default=str(RAIZ / "data" / "salarios.json"))
     ap.add_argument("--emprego-municipios", default=str(RAIZ / "data" / "emprego_mun.json"))
     ap.add_argument("--transferencias", default=str(RAIZ / "data" / "transferencias"))
+    ap.add_argument("--dividas", default=str(RAIZ / "data" / "dividas.json"))
     a = ap.parse_args()
     caminhos = gerar(Path(a.dados), Path(a.saida), Path(a.calendario), bf_path=Path(a.bolsa_familia), mun_path=Path(a.municipios), juros_path=Path(a.juros),
-                     salarios_path=Path(a.salarios), emprego_path=Path(a.emprego_municipios), transf_path=Path(a.transferencias))
+                     salarios_path=Path(a.salarios), emprego_path=Path(a.emprego_municipios), transf_path=Path(a.transferencias), divida_path=Path(a.dividas))
     print(f"{len(caminhos)} páginas geradas em {a.saida}")
 
 

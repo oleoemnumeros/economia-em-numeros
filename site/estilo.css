@@ -309,3 +309,11 @@ details.mais+details.mais{border-top:1px solid var(--line)}
 .atalhos span{flex:0 0 auto;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.7;align-self:center}
 .atalhos a{flex:0 0 auto;padding:7px 12px;border:1px solid rgba(128,128,128,.4);border-radius:999px;background:var(--card,#fff);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
 h2[id],section[id]{scroll-margin-top:96px}
+.divbar{position:relative;height:14px;border-radius:7px;background:var(--line);margin:14px 0 4px;overflow:visible}
+.divbar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:7px}
+.divbar .lim,.divbar .alerta{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--down);border-radius:2px}
+.divbar .alerta{background:var(--muted);opacity:.7}
+.divbar-leg{display:flex;justify-content:space-between;color:var(--muted);margin-bottom:10px}
+h3.sub{font-size:1rem;margin:14px 0 6px}
+@media (max-width:759px){.tiles.t3>:last-child{grid-column:span 2}}
+@media (min-width:760px){.tiles.t3{grid-template-columns:repeat(3,minmax(0,1fr))}}

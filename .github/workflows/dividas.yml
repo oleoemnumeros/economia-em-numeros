@@ -1,0 +1,43 @@
+name: Dívida das prefeituras (Tesouro Nacional, RGF)
+
+on:
+  # O RGF sai a cada quatro meses (ou seis, nas cidades pequenas); o robô confere todo dia um pedaço da lista.
+  schedule:
+    - cron: "17 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: dividas
+  cancel-in-progress: false
+
+jobs:
+  dividas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependências
+        run: pip install requests==2.32.3
+      - name: Baixar o RGF das prefeituras
+        env:
+          ORCAMENTO_S: "2400"
+        run: python scripts/dividas.py
+      - name: Salvar e publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "Economia em Números (robô)"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/dividas.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Dívida das prefeituras: $(date -u +%Y-%m-%d)"
+            git pull --rebase && git push
+            gh workflow run atualizar.yml
+          fi
