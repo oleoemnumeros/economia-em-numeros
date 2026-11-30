@@ -471,6 +471,8 @@ class Base:
             itens.append(("/emprego/", "Emprego"))
         if getattr(self, "sal", None):
             itens.append(("/salarios/", "Salários"))
+        if getattr(self, "paises", None):
+            itens.append((PAISES_URL, "Países"))
         itens.append(("/calculadora/", "Calculadora"))
         if self.tem_atividade:
             itens.append(("/atividade/", "Atividade"))
@@ -4912,10 +4914,288 @@ def divida_prepara(caminho, B) -> dict | None:
     return out
 
 
+PAISES_URL = "/paises/"
+PAISES_FONTE = "Banco Mundial, World Development Indicators (CC BY 4.0)"
+REGIOES_PT = {"ECS": "Europa e Ásia Central", "SSF": "África Subsaariana", "LCN": "América Latina e Caribe", "EAS": "Leste Asiático e Pacífico",
+              "MEA": "Oriente Médio e Norte da África", "SAS": "Sul da Ásia", "NAC": "América do Norte"}
+RENDA_PT = {"HIC": "renda alta", "UMC": "renda média-alta", "LMC": "renda média-baixa", "LIC": "renda baixa"}
+# (código, rótulo, tipo de número, maior é "maior", explicação curta)
+PAIS_IND = (
+    ("SP.POP.TOTL", "População", "pessoas", True, ""),
+    ("NY.GDP.MKTP.CD", "PIB", "usd", True, ""),
+    ("NY.GDP.PCAP.CD", "PIB per capita", "usd", True, ""),
+    ("NY.GDP.PCAP.PP.CD", "PIB per capita (PPC)", "usd", True, "paridade de poder de compra"),
+    ("NY.GDP.MKTP.KD.ZG", "Crescimento do PIB", "pct", True, "real, no ano"),
+    ("FP.CPI.TOTL.ZG", "Inflação", "pct", True, "ao consumidor, no ano"),
+    ("SL.UEM.TOTL.ZS", "Desemprego", "pct", True, "% da força de trabalho"),
+    ("NE.EXP.GNFS.CD", "Exportações", "usd", True, "bens e serviços"),
+    ("NE.IMP.GNFS.CD", "Importações", "usd", True, "bens e serviços"),
+    ("BX.KLT.DINV.CD.WD", "Investimento estrangeiro", "usd", True, "direto, entrada líquida"),
+    ("GC.TAX.TOTL.GD.ZS", "Receita tributária", "pct_pib", True, "governo central, % do PIB"),
+    ("SP.DYN.LE00.IN", "Expectativa de vida", "anos", True, ""),
+    ("SI.POV.GINI", "Índice de Gini", "gini", True, "0 = igualdade, 100 = desigualdade máxima"),
+)
+
+
+def usd_abrev(v: float) -> str:
+    a, sinal = abs(v), "−" if v < 0 else ""
+    for lim, nome1, nome in ((1e12, "trilhão", "trilhões"), (1e9, "bilhão", "bilhões"), (1e6, "milhão", "milhões")):
+        if a >= lim:
+            x = a / lim
+            return f"{sinal}US$ {nf(x, 1)} {nome1 if round(x, 1) < 2 else nome}"
+    return f"{sinal}US$ {nf(a, 0)}"
+
+
+def usd_curto(v: float) -> str:
+    a, sinal = abs(v), "−" if v < 0 else ""
+    for lim, suf in ((1e12, "tri"), (1e9, "bi"), (1e6, "mi")):
+        if a >= lim:
+            return f"{sinal}US$ {nf(a / lim, 1)} {suf}"
+    return f"{sinal}US$ {nf(a, 0)}"
+
+
+def pais_curto(tipo: str, v: float) -> str:
+    if v is None:
+        return "–"
+    if tipo == "usd":
+        return usd_curto(v)
+    if tipo == "pessoas":
+        return f"{nf(v / 1e6, 1)} mi" if v >= 1e6 else nf(v, 0)
+    if tipo == "anos":
+        return f"{nf(v, 1)} anos"
+    return pais_fmt(tipo, v)
+
+
+def pais_fmt(tipo: str, v: float) -> str:
+    if v is None:
+        return "–"
+    if tipo == "pessoas":
+        return (f"{nf(v / 1e6, 1)} milhões" if v >= 1e6 else nf(v, 0))
+    if tipo == "usd":
+        return usd_abrev(v)
+    if tipo in ("pct", "pct_pib"):
+        return f"{nf(v, 1)}%"
+    if tipo == "anos":
+        return f"{nf(v, 1)} anos"
+    return nf(v, 1)
+
+
+def paises_prepara(caminho_dados, caminho_nomes) -> dict | None:
+    """data/paises.json (scripts/paises.py) + data/paises_nomes.json -> países com nome, endereço, últimos valores e posição no mundo."""
+    if not caminho_dados or not Path(caminho_dados).exists() or not Path(caminho_nomes).exists():
+        return None
+    d = json.loads(Path(caminho_dados).read_text(encoding="utf-8"))
+    nomes = json.loads(Path(caminho_nomes).read_text(encoding="utf-8"))["paises"]
+    meta, ind = d.get("meta") or {}, d.get("indicadores") or {}
+    isos = [i for i in nomes if i in meta and not meta[i].get("agregado")]
+    if len(isos) < 150 or "NY.GDP.MKTP.CD" not in ind:
+        return None
+    P = {"pais": {}, "ind": {}, "gerado_em": d.get("gerado_em", "")}
+    for iso in isos:
+        nome, comex = nomes[iso]
+        P["pais"][iso] = {"iso": iso, "nome": nome, "slug": slugify(nome), "comex": comex, "regiao": REGIOES_PT.get(meta[iso].get("regiao"), ""),
+                          "renda": RENDA_PT.get(meta[iso].get("renda"), ""), "ult": {}, "serie": {}, "pos": {}}
+    for cod, rot, tipo, _, _ in PAIS_IND:
+        anos = (ind.get(cod) or {}).get("anos") or {}
+        # ano de referência da posição no mundo: o mais recente com dado para pelo menos 70% dos países
+        cont = {}
+        for iso in isos:
+            for a in anos.get(iso, {}):
+                cont[a] = cont.get(a, 0) + 1
+        ref = max((a for a, n in cont.items() if n >= 0.7 * len(isos)), default=None)
+        P["ind"][cod] = {"ref": ref, "n": cont.get(ref, 0)}
+        if ref:
+            ordem = sorted((iso for iso in isos if anos.get(iso, {}).get(ref) is not None), key=lambda i: -anos[i][ref])
+            for k, iso in enumerate(ordem, 1):
+                P["pais"][iso]["pos"][cod] = (k, len(ordem), ref)
+        for iso in isos:
+            serie = {int(a): v for a, v in (anos.get(iso) or {}).items() if v is not None}
+            if serie:
+                a = max(serie)
+                P["pais"][iso]["ult"][cod] = (a, serie[a])
+                P["pais"][iso]["serie"][cod] = dict(sorted(serie.items()))
+    P["por_slug"] = {p["slug"]: p for p in P["pais"].values()}
+    return P
+
+
+def pais_url(p: dict) -> str:
+    return f"{PAISES_URL}{p['slug']}/"
+
+
+def pais_val(p, cod):
+    u = p["ult"].get(cod)
+    return u[1] if u else None
+
+
+def pais_chart(B, p, br, cod, titulo, unidade, escala=1.0, compara=True, casas=1):
+    """Gráfico anual de um indicador (com o Brasil tracejado, quando faz sentido comparar)."""
+    s1 = p["serie"].get(cod) or {}
+    s2 = (br["serie"].get(cod) or {}) if (compara and br and br is not p) else {}
+    anos = sorted(a for a in s1 if (not s2 or a in s2))
+    if len(anos) < 3:
+        return ""
+    series = [{"vals": [s1[a] / escala for a in anos], "cor": "a"}]
+    cab = ["Ano", p["nome"]]
+    linhas = [[str(a), round(s1[a] / escala, casas)] for a in anos]
+    if s2:
+        series.append({"vals": [s2[a] / escala for a in anos], "cor": "b", "tracejada": True})
+        cab.append("Brasil")
+        for l, a in zip(linhas, anos):
+            l.append(round(s2[a] / escala, casas))
+    svg = svg_linhas(series, [str(a) for a in anos], f"{titulo}: {p['nome']}" + (" e Brasil" if s2 else ""), unidade=unidade)
+    return grafico(B, f"pais-{p['slug']}-{cod.lower().replace('.', '-')}", titulo, PAISES_FONTE, svg, cab, linhas, "Países",
+                   ultimo=str(anos[-1]), casas=casas, csv_href="/dados/paises.csv", csv_rotulo="Baixar CSV de todos os países")
+
+
+def pg_pais(B: Base, p: dict) -> str:
+    P = B.paises
+    br = P["pais"].get("BRA")
+    nome = p["nome"]
+
+    def ano(cod):
+        u = p["ult"].get(cod)
+        return u[0] if u else None
+
+    def pos_txt(cod, sufixo):
+        q = p["pos"].get(cod)
+        return f"{q[0]}º {sufixo} do mundo" if q else ""
+
+    pop, pib, pc, cres, inf = (pais_val(p, c) for c in ("SP.POP.TOTL", "NY.GDP.MKTP.CD", "NY.GDP.PCAP.CD", "NY.GDP.MKTP.KD.ZG", "FP.CPI.TOTL.ZG"))
+    frases = []
+    if pop:
+        frases.append(f"{esc(nome)} tem {pais_fmt('pessoas', pop)} de habitantes ({ano('SP.POP.TOTL')})" if pop >= 1e6
+                      else f"{esc(nome)} tem {nf(pop, 0)} habitantes ({ano('SP.POP.TOTL')})")
+    if pib:
+        q = p["pos"].get("NY.GDP.MKTP.CD")
+        frases.append(f"o PIB foi de {usd_abrev(pib)} em {ano('NY.GDP.MKTP.CD')}" + (f", o {q[0]}º maior do mundo" if q else "")
+                      + (f", ou {usd_abrev(pc)} por habitante" if pc else ""))
+    lede = "; ".join(frases) + "."
+    if cres is not None:
+        lede += f" Em {ano('NY.GDP.MKTP.KD.ZG')}, a economia {'cresceu' if cres >= 0 else 'encolheu'} {nf(abs(cres), 1)}%"
+        lede += (f" e a inflação foi de {nf(inf, 1)}%." if inf is not None and ano('FP.CPI.TOTL.ZG') == ano('NY.GDP.MKTP.KD.ZG') else ".")
+    if p["renda"]:
+        lede += f" O Banco Mundial classifica o país como de {p['renda']}."
+    eyebrow = f"País · {esc(p['regiao'])}" if p["regiao"] else "País"
+    hero = card(f'<span class="eyebrow">{eyebrow}</span><h1>{esc(nome)}: economia em números</h1><p class="lede">{lede}</p>')
+
+    def t(cod, rot, cor, sufixo_pos):
+        u = p["ult"].get(cod)
+        if not u:
+            return ""
+        tipo = next(x[2] for x in PAIS_IND if x[0] == cod)
+        txt = pais_fmt(tipo, u[1])
+        partes = txt.rsplit(" ", 1) if tipo in ("usd", "pessoas") and " " in txt.replace("US$ ", "") else [txt, ""]
+        pt = pos_txt(cod, sufixo_pos) if sufixo_pos else ""
+        extra = f'<span class="chg flat">● {u[0]}' + (f" · {pt}" if pt else "") + "</span>"
+        return tile(rot, partes[0], partes[1] if len(partes) > 1 else "", extra, cor)
+
+    tiles = [x for x in (t("SP.POP.TOTL", "População", "a", "maior"), t("NY.GDP.MKTP.CD", "PIB", "g", "maior"),
+                         t("NY.GDP.PCAP.CD", "PIB per capita", "b", "maior"), t("NY.GDP.MKTP.KD.ZG", "Crescimento do PIB", "k", None)) if x]
+
+    # tabela de todos os indicadores, com o Brasil ao lado
+    linhas = []
+    for cod, rot, tipo, _, expl in PAIS_IND:
+        u = p["ult"].get(cod)
+        if not u:
+            continue
+        b = br["ult"].get(cod) if br and br is not p else None
+        q = p["pos"].get(cod)
+        linhas.append([esc(rot) + (f'<br><span class="small">{esc(expl)}</span>' if expl else ""),
+                       f'{pais_curto(tipo, u[1])}<br><span class="small">{u[0]}</span>']
+                      + ([f'{pais_curto(tipo, b[1])}<br><span class="small">{b[0]}</span>' if b else "–"] if br and br is not p else [])
+                      + [f"{q[0]}º" if q else "–"])
+    cabs = ["Indicador", esc(nome)] + (["Brasil"] if br and br is not p else []) + ["No mundo"]
+    alinh = ["l", "r"] + (["r"] if br and br is not p else []) + ["r"]
+    tab = card(cab("Todos os indicadores", f'<span class="src">Banco Mundial</span>') + tabela(cabs, linhas, alinh) +
+               '<p class="small">"No mundo" é a posição entre os países com dado no mesmo ano, do maior para o menor valor. '
+               'O ano é o mais recente publicado pelo Banco Mundial para cada indicador.</p>')
+
+    g = [pais_chart(B, p, br, "NY.GDP.MKTP.CD", "PIB", "US$ bilhões", 1e9, compara=False),
+         pais_chart(B, p, br, "NY.GDP.MKTP.KD.ZG", "Crescimento do PIB", "% no ano"),
+         pais_chart(B, p, br, "FP.CPI.TOTL.ZG", "Inflação ao consumidor", "% no ano"),
+         pais_chart(B, p, br, "SL.UEM.TOTL.ZS", "Desemprego", "% da força de trabalho"),
+         pais_chart(B, p, br, "NY.GDP.PCAP.CD", "PIB per capita", "US$ mil", 1e3),
+         pais_chart(B, p, br, "SP.POP.TOTL", "População", "milhões", 1e6, compara=False, casas=2)]
+    g = [x for x in g if x]
+    graficos = "".join(colunas(g[k:k + 2]) for k in range(0, len(g), 2))
+
+    comex = ""
+    if p["comex"] and p["iso"] != "BRA":
+        comex = card(f'<span class="eyebrow">Comércio com o Brasil</span><h2>Comércio entre Brasil e {esc(nome)}</h2>'
+                     f'<p>Exportações e importações mês a mês, produtos e evolução desde 2015 no '
+                     f'<a href="https://comexemnumeros.com.br/pais/{p["comex"]}/">Comex em Números</a>, com dados do Comex Stat (MDIC).</p>')
+    vizinhos = sorted((x for x in P["pais"].values() if x["regiao"] == p["regiao"] and x is not p and pais_val(x, "NY.GDP.MKTP.CD")),
+                      key=lambda x: -pais_val(x, "NY.GDP.MKTP.CD"))[:12]
+    viz = (card(f'<h2>Outros países: {esc(p["regiao"])}</h2><p>' + " · ".join(f'<a href="{pais_url(x)}">{esc(x["nome"])}</a>' for x in vizinhos) +
+                f'</p><p class="small"><a href="{PAISES_URL}">Ver todos os países</a></p>') if vizinhos else "")
+    fonte = card('<p class="small">Fonte: Banco Mundial, World Development Indicators (licença CC BY 4.0). Os números em dólar estão em valores '
+                 'correntes de cada ano. O Banco Mundial revisa as séries e publica os dados de cada país com atrasos diferentes.</p>')
+    corpo = f'{hero}<div class="tiles">{"".join(tiles)}</div>{pais_busca_html(B, "Busque outro país")}{tab}{comex}{graficos}{viz}{fonte}'
+    titulo = f"{nome}: PIB, inflação, população e economia"
+    desc = (f"{nome} em números: " + (f"PIB de {usd_abrev(pib)}, " if pib else "")
+            + (f"{pais_fmt('pessoas', pop)} de habitantes, " if pop and pop >= 1e6 else "")
+            + "crescimento, inflação, desemprego e comparação com o Brasil. Dados do Banco Mundial.")
+    return pagina(B, pais_url(p), titulo, desc, corpo, PAISES_URL, [(PAISES_URL, "Países"), (None, nome)])
+
+
+def pais_busca_html(B: Base, rotulo="Busque um país") -> str:
+    return card(f'<span class="eyebrow">Busca</span><h2>{rotulo}</h2>'
+                '<label class="small" for="bf-busca">Digite o nome do país (sem precisar de acento)</label>'
+                '<div class="search"><input id="bf-busca" type="search" autocomplete="off" placeholder="Ex.: Chile, Japão, Estados Unidos" data-indice="/paises/busca.json" aria-controls="bf-res"></div>'
+                '<ul id="bf-res" class="busca-res" aria-live="polite"></ul>'
+                f'<script src="/assets/busca.js?v={B.d["gerado_em"][:10]}" defer></script>')
+
+
+def paises_indice(B: Base) -> str:
+    itens = []
+    for p in sorted(B.paises["pais"].values(), key=lambda p: -(pais_val(p, "NY.GDP.MKTP.CD") or 0)):
+        pib = pais_val(p, "NY.GDP.MKTP.CD")
+        itens.append([p["nome"], p["regiao"] or "país", pais_url(p), f"PIB de {usd_abrev(pib)}" if pib else "indicadores do Banco Mundial"])
+    return json.dumps(itens, ensure_ascii=False, separators=(",", ":"))
+
+
+def pg_paises(B: Base) -> str:
+    P = B.paises
+    lista = sorted(P["pais"].values(), key=lambda p: -(pais_val(p, "NY.GDP.MKTP.CD") or 0))
+    ref = P["ind"]["NY.GDP.MKTP.CD"]["ref"]
+    hero = card('<span class="eyebrow">Mundo</span><h1>Economia dos países em números</h1>'
+                f'<p class="lede">PIB, PIB per capita, crescimento, inflação, desemprego, população, comércio exterior e outros indicadores '
+                f'de {len(lista)} países, com comparação com o Brasil. Dados do Banco Mundial.</p>')
+    linhas = []
+    for k, p in enumerate(lista, 1):
+        v = lambda c: pais_val(p, c)
+        linhas.append([str(k), f'<a href="{pais_url(p)}">{esc(p["nome"])}</a>', pais_curto("usd", v("NY.GDP.MKTP.CD")) if v("NY.GDP.MKTP.CD") else "–",
+                       pais_curto("usd", v("NY.GDP.PCAP.CD")) if v("NY.GDP.PCAP.CD") else "–",
+                       pais_fmt("pct", v("NY.GDP.MKTP.KD.ZG")) if v("NY.GDP.MKTP.KD.ZG") is not None else "–"])
+    tab = card(cab("Todos os países, do maior PIB para o menor", f'<span class="src">último ano de cada país</span>') +
+               tabela(["#", "País", "PIB", "Per capita", "Cresc."], linhas, ["r", "l", "r", "r", "r"]) +
+               '<p class="small"><a href="/dados/paises.csv" download>Baixar CSV com todos os indicadores e anos</a></p>', "paises-tab")
+    por_reg = {}
+    for p in lista:
+        por_reg.setdefault(p["regiao"] or "Outros", []).append(p)
+    regs = card('<h2>Países por região</h2>' + "".join(
+        f'<h3 class="sub">{esc(r)}</h3><p>' + " · ".join(f'<a href="{pais_url(p)}">{esc(p["nome"])}</a>' for p in sorted(ps, key=lambda p: p["nome"])) + '</p>'
+        for r, ps in sorted(por_reg.items())))
+    corpo = f'{hero}{pais_busca_html(B)}{tab}{regs}'
+    return pagina(B, PAISES_URL, "Economia dos países: PIB, inflação e população de cada país",
+                  f"PIB, PIB per capita, crescimento, inflação, desemprego e população de {len(lista)} países, com comparação com o Brasil. Dados do Banco Mundial.",
+                  corpo, PAISES_URL, [(None, "Países")])
+
+
+def paises_csv(B: Base):
+    linhas = []
+    for p in sorted(B.paises["pais"].values(), key=lambda p: p["nome"]):
+        for cod, rot, _, _, _ in PAIS_IND:
+            for a, v in (p["serie"].get(cod) or {}).items():
+                linhas.append((p["iso"], p["nome"], cod, rot, a, v))
+    B.csvs["paises"] = {"titulo": "Indicadores dos países (Banco Mundial)", "fonte": PAISES_FONTE, "ultimo": "último ano de cada país", "grupo": "Países",
+                        "cab": ["ISO3", "País", "Código do indicador", "Indicador", "Ano", "Valor"], "linhas": linhas}
+
+
 def gerar(dados_path: Path, saida: Path, calendario_path: Path = RAIZ / "data" / "copom_calendario.json", hoje: dt.date | None = None,
           resumos_path: Path = RAIZ / "data" / "copom_resumos.json", bf_path: Path | None = None, mun_path: Path | None = None,
           juros_path: Path | None = None, salarios_path: Path | None = None,
-          emprego_path: Path | None = None, transf_path: Path | None = None, divida_path: Path | None = None) -> list:
+          emprego_path: Path | None = None, transf_path: Path | None = None, divida_path: Path | None = None, paises_path: Path | None = None) -> list:
     dados = json.loads(dados_path.read_text(encoding="utf-8"))
     cal = json.loads(calendario_path.read_text(encoding="utf-8"))
     resumos = json.loads(resumos_path.read_text(encoding="utf-8")) if resumos_path.exists() else {}
@@ -4930,6 +5210,7 @@ def gerar(dados_path: Path, saida: Path, calendario_path: Path = RAIZ / "data" /
     B.emp = emp_prepara(_e, B.mun) if _e and _e.get("mun") and B.tem_mun else None
     B.fpm = fpm_prepara(Path(transf_path), B.mun, hoje) if transf_path and B.tem_mun else None
     B.divida = divida_prepara(divida_path, B)
+    B.paises = paises_prepara(paises_path, RAIZ / "data" / "paises_nomes.json")
     resumos_preparar(B, dados_path.parent / "resumos")
     if saida.exists():
         shutil.rmtree(saida)
@@ -4979,6 +5260,12 @@ def gerar(dados_path: Path, saida: Path, calendario_path: Path = RAIZ / "data" /
         B.csvs["bolsa-familia-municipios"] = {"titulo": "Bolsa Família por município e mês (famílias, pessoas quando disponíveis e valor repassado)", "fonte": B.bf["fonte"], "ultimo": mes_curto(B.bf["ult"]),
                                               "grupo": "Bolsa Família", "cab": ["Código IBGE", "Município", "UF", "Mês", "Famílias beneficiárias", "Pessoas beneficiárias", "Valor repassado (R$)"],
                                               "linhas": bf_painel_csv(B)}
+    if B.paises:
+        paginas.append((PAISES_URL, pg_paises(B)))
+        for p in sorted(B.paises["pais"].values(), key=lambda p: p["slug"]):
+            paginas.append((pais_url(p), pg_pais(B, p)))
+        escrever(saida, "/paises/busca.json", paises_indice(B))
+        paises_csv(B)
     if B.tem_mun:
         paginas.append(("/municipios/", pg_mun_hub(B)))
         for a in sorted(B.mun["uf"].values(), key=lambda a: a["nome"]):
@@ -5037,7 +5324,7 @@ def gerar(dados_path: Path, saida: Path, calendario_path: Path = RAIZ / "data" /
     return todos
 
 
-_TIPO_BUSCA = {"resumo": "resumo", "inflacao": "inflação", "emprego": "emprego", "municipios": "municípios", "bolsa-familia": "Bolsa Família", "dados": "dados"}
+_TIPO_BUSCA = {"resumo": "resumo", "inflacao": "inflação", "emprego": "emprego", "municipios": "municípios", "bolsa-familia": "Bolsa Família", "dados": "dados", "paises": "país"}
 
 
 def busca_geral(B: Base, paginas: list) -> str:
@@ -5072,9 +5359,10 @@ def main():
     ap.add_argument("--emprego-municipios", default=str(RAIZ / "data" / "emprego_mun.json"))
     ap.add_argument("--transferencias", default=str(RAIZ / "data" / "transferencias"))
     ap.add_argument("--dividas", default=str(RAIZ / "data" / "dividas.json"))
+    ap.add_argument("--paises", default=str(RAIZ / "data" / "paises.json"))
     a = ap.parse_args()
     caminhos = gerar(Path(a.dados), Path(a.saida), Path(a.calendario), bf_path=Path(a.bolsa_familia), mun_path=Path(a.municipios), juros_path=Path(a.juros),
-                     salarios_path=Path(a.salarios), emprego_path=Path(a.emprego_municipios), transf_path=Path(a.transferencias), divida_path=Path(a.dividas))
+                     salarios_path=Path(a.salarios), emprego_path=Path(a.emprego_municipios), transf_path=Path(a.transferencias), divida_path=Path(a.dividas), paises_path=Path(a.paises))
     print(f"{len(caminhos)} páginas geradas em {a.saida}")
 
 
