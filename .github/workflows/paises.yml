@@ -28,7 +28,7 @@ jobs:
       - name: Instalar dependências
         run: pip install requests==2.32.3
       - name: Baixar os indicadores do Banco Mundial
-        run: python scripts/sonda_paises.py
+        run: python scripts/paises.py
       - name: Salvar e publicar
         env:
           GH_TOKEN: ${{ github.token }}

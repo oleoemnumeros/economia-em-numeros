@@ -19,7 +19,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 ARQ = RAIZ / "data" / "paises.json"
 API = "https://api.worldbank.org/v2"
 ANO_INI = 2000
-UA = {"User-Agent": "Mozilla/5.0 (economiaemnumeros.com.br; robô de dados públicos)"}
+UA = {"User-Agent": "EconomiaEmNumeros/1.0 (+https://economiaemnumeros.com.br/sobre/)", "Accept": "application/json"}
 
 INDICADORES = (
     "SP.POP.TOTL",          # população
@@ -43,30 +43,38 @@ def log(*a):
 
 
 def baixa(caminho: str, params: dict) -> list:
-    for tentativa in range(4):
-        try:
-            r = requests.get(f"{API}/{caminho}", params={**params, "format": "json"}, headers=UA, timeout=120)
-            r.raise_for_status()
-            d = r.json()
-            if not isinstance(d, list) or len(d) < 2:
-                raise ValueError(f"resposta inesperada: {str(d)[:200]}")
-            meta, itens = d[0], d[1] or []
-            if meta.get("pages", 1) > 1:
-                raise ValueError(f"mais de uma página ({meta.get('pages')}); aumentar per_page")
+    """Todas as páginas de uma consulta à API."""
+    itens, pg = [], 1
+    while True:
+        for tentativa in range(4):
+            try:
+                r = requests.get(f"{API}/{caminho}", params={**params, "format": "json", "per_page": 20000, "page": pg}, headers=UA, timeout=120)
+                r.raise_for_status()
+                d = r.json()
+                if not isinstance(d, list) or len(d) < 2:
+                    raise ValueError(f"resposta inesperada: {str(d)[:200]}")
+                break
+            except Exception as e:  # noqa: BLE001
+                if tentativa == 3:
+                    raise
+                log(f"  {caminho}: {e}; tentando de novo")
+                time.sleep(10 * (tentativa + 1))
+        itens += d[1] or []
+        if pg >= int(d[0].get("pages") or 1):
             return itens
-        except Exception as e:  # noqa: BLE001
-            if tentativa == 3:
-                raise
-            log(f"  {caminho}: {e}; tentando de novo")
-            time.sleep(10 * (tentativa + 1))
-    return []
+        pg += 1
 
 
 def main() -> int:
     hoje = dt.date.today()
     antigo = json.loads(ARQ.read_text(encoding="utf-8")) if ARQ.exists() else {}
-    meta = {}
-    for c in baixa("country", {"per_page": 400}):
+    meta = dict(antigo.get("meta") or {})
+    try:
+        lista = baixa("country", {})
+    except Exception as e:  # noqa: BLE001
+        log(f"lista de economias falhou ({e}); mantém a anterior")
+        lista = []
+    for c in lista:
         reg = (c.get("region") or {}).get("value", "")
         meta[c["id"]] = {"iso2": c.get("iso2Code", ""), "nome_en": c.get("name", ""), "regiao": (c.get("region") or {}).get("id", ""),
                          "renda": (c.get("incomeLevel") or {}).get("id", ""), "agregado": reg == "Aggregates"}
@@ -75,7 +83,7 @@ def main() -> int:
     falhas = 0
     for cod in INDICADORES:
         try:
-            itens = baixa(f"country/all/indicator/{cod}", {"date": f"{ANO_INI}:{hoje.year}", "per_page": 30000})
+            itens = baixa(f"country/all/indicator/{cod}", {"date": f"{ANO_INI}:{hoje.year}"})
         except Exception as e:  # noqa: BLE001
             falhas += 1
             log(f"{cod}: falhou ({e}); mantém o que já havia")
