@@ -62,7 +62,7 @@ def rotulo_periodo(ano: int, per: str, n: int) -> str:
 def consulta(ente: str, ano: int, per: str, n: int) -> list:
     itens = []
     for tipo in ("RGF", "RGF Simplificado"):
-        for tentativa in range(3):
+        for tentativa in range(4):
             try:
                 r = requests.get(API, params={"an_exercicio": ano, "in_periodicidade": per, "nr_periodo": n, "co_tipo_demonstrativo": tipo,
                                               "no_anexo": "RGF-Anexo 02", "co_esfera": "M", "co_poder": "E", "id_ente": ente},
@@ -71,9 +71,11 @@ def consulta(ente: str, ano: int, per: str, n: int) -> list:
                 itens = r.json().get("items") or []
                 break
             except Exception as e:  # noqa: BLE001
-                if tentativa == 2:
+                if tentativa == 3:
                     raise RuntimeError(f"{ente} {ano}{per}{n} {tipo}: {e}") from e
-                time.sleep(3 * (tentativa + 1))
+                # 429 (muitas consultas): a API pede calma; espera mais
+                espera = 20 * (tentativa + 1) if "429" in str(e) else 3 * (tentativa + 1)
+                time.sleep(espera)
         if itens:
             return itens
     return []
@@ -148,7 +150,7 @@ def main() -> int:
         except Exception as e:  # noqa: BLE001
             return c, "erro", str(e)
 
-    with ThreadPoolExecutor(max_workers=4) as ex:
+    with ThreadPoolExecutor(max_workers=3) as ex:
         for c, st, d in ex.map(um, fila):
             if st == "adiado":
                 continue
