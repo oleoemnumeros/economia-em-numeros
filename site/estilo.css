@@ -317,3 +317,4 @@ h2[id],section[id]{scroll-margin-top:96px}
 h3.sub{font-size:1rem;margin:14px 0 6px}
 @media (max-width:759px){.tiles.t3>:last-child{grid-column:span 2}}
 @media (min-width:760px){.tiles.t3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.citar-txt{font-size:.85rem;background:var(--chip);padding:10px;border-radius:6px;margin:0;user-select:all;overflow-wrap:anywhere}

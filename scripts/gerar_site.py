@@ -1043,6 +1043,39 @@ ATALHOS = [("De onde vem o PIB", "PIB"), ("Para onde vai o dinheiro", "Gastos"),
 PREF_ATALHOS = ("/municipios/",)
 
 
+CITAR_BTN = ('<button type="button" class="btn" onclick="var t=document.getElementById(\'citar-txt\').textContent,m=this.nextElementSibling;'
+             'try{navigator.clipboard.writeText(t).then(function(){m.textContent=\'Fonte copiada.\'},function(){m.textContent=\'Selecione o texto e copie.\'})}'
+             'catch(e){m.textContent=\'Selecione o texto e copie.\'}">Copiar fonte</button> <span class="small" aria-live="polite"></span>')
+
+
+def citar_caixa(texto: str) -> str:
+    """Caixa "Como citar": a fonte pronta para copiar, com o endereço da página escrito por extenso
+    (o endereço como texto sobrevive quando alguém, ou uma IA, resume a página e cola o texto em outro lugar)."""
+    return (f'<section class="card citar"><h2>Como citar</h2><p class="small">Usou algum número desta página? Copie a fonte com o link:</p>'
+            f'<p class="citar-txt" id="citar-txt">{esc(texto)}</p><p>{CITAR_BTN}</p></section>')
+
+
+SEM_CITAR = ("/sobre/", "/contato/", "/privacidade/", "/sugestoes/", "/404", "/busca/")
+
+
+def citar_html(B, caminho, titulo) -> str:
+    if caminho.startswith(SEM_CITAR):
+        return ""
+    nome = titulo.split(" | Economia em Números")[0]
+    d = B.d.get("gerado_em", "")[:10]
+    quando = f"{d[8:10]}/{d[5:7]}/{d[:4]}" if len(d) == 10 else ""
+    fonte = next((f for pre, f in FONTE_CITAR if caminho.startswith(pre)), "dados oficiais (IBGE, Banco Central e outros)")
+    return citar_caixa(f"Fonte: {fonte}, via Economia em Números. {nome}. Atualizado em {quando}. {BASE}{caminho}")
+
+
+FONTE_CITAR = [("/salarios/", "Ministério do Trabalho e Emprego, Novo Caged"), ("/emprego/", "IBGE (PNAD Contínua) e Ministério do Trabalho (Novo Caged)"),
+               ("/bolsa-familia/", "MDS e Portal da Transparência"), ("/municipios/", "IBGE e Tesouro Nacional (Siconfi)"),
+               ("/juros-dos-bancos/", "Banco Central do Brasil"), ("/juros/", "Banco Central do Brasil"), ("/cambio/", "Banco Central do Brasil"),
+               ("/credito/", "Banco Central do Brasil"), ("/setor-externo/", "Banco Central do Brasil"), ("/inflacao/", "IBGE (IPCA)"),
+               ("/calculadora/", "IBGE, FGV e Banco Central"), ("/atividade/", "IBGE e Banco Central"), ("/industria-e-varejo/", "IBGE"),
+               ("/contas-publicas/", "Banco Central e Tesouro Nacional")]
+
+
 def pagina(B: Base, caminho, titulo, descricao, corpo, ativo="", migalhas=None, noindex=False, continuar=None, imagem=None) -> str:
     url = BASE + caminho
     if caminho.count("/") >= 4:
@@ -1096,6 +1129,7 @@ def pagina(B: Base, caminho, titulo, descricao, corpo, ativo="", migalhas=None, 
 <main>
 {bc}
 {corpo}
+{citar_html(B, caminho, titulo) if not noindex else ""}
 {continue_html(B, caminho, continuar) if not noindex else ""}
 </main>
 <footer><div>
