@@ -3858,8 +3858,11 @@ def pg_mun(B: Base, m: dict) -> str:
              tile(f'PIB de {x["pib_ano"]}', *brl_partes(m["pib"]), f'<span class="chg flat">● {m["pos_pib"]}º {uf_de(m["uf2"], esc(uf["nome"]))} · {m["pos_pib_br"]}º do Brasil</span>', "b"),
              tile("PIB per capita", nf(m["pc"], 0), "R$ por habitante", chg(pcv, 0, "%", " frente à média do Brasil"), "k")]
     if c:
-        t = c["rec"]["total"]
+        t, d = c["rec"]["total"], c["des"]["total"]
+        pc = tiles.pop()  # PIB per capita vai para o fim: receita e despesa ficam lado a lado
         tiles.append(tile(f'Receita da prefeitura · {c["ano"]}', *brl_partes(t), f'<span class="chg flat">● R$ {nf(t / m["pop"], 0)} por habitante</span>', "g"))
+        tiles.append(tile(f'Despesa da prefeitura · {c["ano"]}', *brl_partes(d), f'<span class="chg flat">● R$ {nf(d / m["pop"], 0)} por habitante</span>', "r"))
+        tiles.append(pc)
     graf = []
     if m["set"]:
         graf.append(mun_setores_card(B, m))
@@ -3880,7 +3883,7 @@ def pg_mun(B: Base, m: dict) -> str:
         aviso = card('<h2>Contas da prefeitura</h2><p>A prefeitura ainda não tem as contas anuais utilizáveis no Tesouro Nacional, ou entregou fora do padrão. '
                      'Assim que houver dado, a ficha mostra de onde vem e para onde vai o dinheiro.</p>')
         dest = aviso
-    corpo = (f'{hero}<div class="tiles">{"".join(tiles)}</div>'
+    corpo = (f'{hero}<div class="tiles{" t5" if len(tiles) == 5 else ""}">{"".join(tiles)}</div>'
              f'{colunas(graf) if len(graf) > 1 else "".join(graf)}{comp}{dest}{card_fpm_mun(B, m)}{card_emp_mun(B, m)}{card_sal_mun(B, m)}{mun_busca_html(B, "Busque outra cidade")}{mun_mesmo_porte(B, m)}{mun_links_irmaos(B, m)}'
              + card(mun_texto(B) + f'<p class="small"><a href="/municipios/{uf["slug"]}/">Ver as cidades {uf_de(m["uf2"], esc(uf["nome"]))}</a> · <a href="/municipios/">Municípios do Brasil</a></p>'))
     desc = (f"A população de {nome} é de {nf(m['pop'], 0)} habitantes ({x['pop_ano']}) e o PIB é de {brl_abrev(m['pib'])} em {x['pib_ano']} (R$ {nf(m['pc'], 0)} per capita)"
