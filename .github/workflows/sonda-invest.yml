@@ -5,10 +5,26 @@ on:
 jobs:
   sonda:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install requests==2.32.3
-      - run: python scripts/sonda_invest.py
+      - name: CVM
+        run: cd sonda && mkdir -p ../data && python cvm.py
+      - name: Proventos
+        run: cd sonda && python proventos.py
+      - name: Precos
+        run: cd sonda && python precos.py --desde 2021
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dados-invest
+          path: |
+            data/empresas.json
+            data/balancos.json.gz
+            data/documentos.json.gz
+            data/acionistas.json
+            data/proventos.json
+            data/precos/
