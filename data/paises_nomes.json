@@ -1,0 +1,873 @@
+{
+"_sobre": "Nome em português de cada economia do Banco Mundial (código ISO3) e o endereço da página do país no Comex em Números (comexemnumeros.com.br/pais/<slug>/).",
+"paises": {
+"AFG": [
+"Afeganistão",
+"afeganistao"
+],
+"ALB": [
+"Albânia",
+"albania"
+],
+"DEU": [
+"Alemanha",
+"alemanha"
+],
+"AND": [
+"Andorra",
+"andorra"
+],
+"AGO": [
+"Angola",
+"angola"
+],
+"ATG": [
+"Antígua e Barbuda",
+"antigua-e-barbuda"
+],
+"ARG": [
+"Argentina",
+"argentina"
+],
+"DZA": [
+"Argélia",
+"argelia"
+],
+"ARM": [
+"Armênia",
+"armenia"
+],
+"ABW": [
+"Aruba",
+"aruba"
+],
+"SAU": [
+"Arábia Saudita",
+"arabia-saudita"
+],
+"AUS": [
+"Austrália",
+"australia"
+],
+"AZE": [
+"Azerbaijão",
+"azerbaijao"
+],
+"BHS": [
+"Bahamas",
+"bahamas"
+],
+"BGD": [
+"Bangladesh",
+"bangladesh"
+],
+"BRB": [
+"Barbados",
+"barbados"
+],
+"BHR": [
+"Barein",
+"barein"
+],
+"BLR": [
+"Belarus",
+"belarus"
+],
+"BLZ": [
+"Belize",
+"belize"
+],
+"BEN": [
+"Benin",
+"benin"
+],
+"BMU": [
+"Bermudas",
+"bermudas"
+],
+"BOL": [
+"Bolívia",
+"bolivia"
+],
+"BWA": [
+"Botsuana",
+"botsuana"
+],
+"BRA": [
+"Brasil",
+"brasil"
+],
+"BRN": [
+"Brunei",
+"brunei"
+],
+"BGR": [
+"Bulgária",
+"bulgaria"
+],
+"BFA": [
+"Burkina Faso",
+"burkina-faso"
+],
+"BDI": [
+"Burundi",
+"burundi"
+],
+"BTN": [
+"Butão",
+"butao"
+],
+"BEL": [
+"Bélgica",
+"belgica"
+],
+"BIH": [
+"Bósnia e Herzegovina",
+"bosnia-herzegovina"
+],
+"CPV": [
+"Cabo Verde",
+"cabo-verde"
+],
+"CMR": [
+"Camarões",
+"camaroes"
+],
+"KHM": [
+"Camboja",
+"camboja"
+],
+"CAN": [
+"Canadá",
+"canada"
+],
+"QAT": [
+"Catar",
+"catar"
+],
+"KAZ": [
+"Cazaquistão",
+"cazaquistao"
+],
+"TCD": [
+"Chade",
+"chade"
+],
+"CHL": [
+"Chile",
+"chile"
+],
+"CHN": [
+"China",
+"china"
+],
+"CYP": [
+"Chipre",
+"chipre"
+],
+"COL": [
+"Colômbia",
+"colombia"
+],
+"COM": [
+"Comores",
+"comores"
+],
+"COG": [
+"Congo",
+"congo"
+],
+"PRK": [
+"Coreia do Norte",
+"coreia-do-norte"
+],
+"KOR": [
+"Coreia do Sul",
+"coreia-do-sul"
+],
+"CRI": [
+"Costa Rica",
+"costa-rica"
+],
+"CIV": [
+"Costa do Marfim",
+"costa-do-marfim"
+],
+"HRV": [
+"Croácia",
+"croacia"
+],
+"CUB": [
+"Cuba",
+"cuba"
+],
+"CUW": [
+"Curaçao",
+"curacao"
+],
+"DNK": [
+"Dinamarca",
+"dinamarca"
+],
+"DJI": [
+"Djibuti",
+"djibuti"
+],
+"DMA": [
+"Dominica",
+"dominica"
+],
+"EGY": [
+"Egito",
+"egito"
+],
+"SLV": [
+"El Salvador",
+"el-salvador"
+],
+"ARE": [
+"Emirados Árabes Unidos",
+"emirados-arabes-unidos"
+],
+"ECU": [
+"Equador",
+"equador"
+],
+"ERI": [
+"Eritreia",
+""
+],
+"SVK": [
+"Eslováquia",
+"eslovaquia"
+],
+"SVN": [
+"Eslovênia",
+"eslovenia"
+],
+"ESP": [
+"Espanha",
+"espanha"
+],
+"SWZ": [
+"Essuatíni",
+""
+],
+"USA": [
+"Estados Unidos",
+"estados-unidos"
+],
+"EST": [
+"Estônia",
+"estonia"
+],
+"ETH": [
+"Etiópia",
+"etiopia"
+],
+"FJI": [
+"Fiji",
+"fiji"
+],
+"PHL": [
+"Filipinas",
+"filipinas"
+],
+"FIN": [
+"Finlândia",
+"finlandia"
+],
+"FRA": [
+"França",
+"franca"
+],
+"GAB": [
+"Gabão",
+"gabao"
+],
+"GHA": [
+"Gana",
+"gana"
+],
+"GEO": [
+"Geórgia",
+"georgia"
+],
+"GIB": [
+"Gibraltar",
+"gibraltar"
+],
+"GRD": [
+"Granada",
+"granada"
+],
+"GRL": [
+"Groenlândia",
+""
+],
+"GRC": [
+"Grécia",
+"grecia"
+],
+"GUM": [
+"Guam",
+"guam"
+],
+"GTM": [
+"Guatemala",
+"guatemala"
+],
+"GUY": [
+"Guiana",
+"guiana"
+],
+"GIN": [
+"Guiné",
+"guine"
+],
+"GNQ": [
+"Guiné Equatorial",
+"guine-equatorial"
+],
+"GNB": [
+"Guiné-Bissau",
+"guine-bissau"
+],
+"GMB": [
+"Gâmbia",
+"gambia"
+],
+"HTI": [
+"Haiti",
+"haiti"
+],
+"HND": [
+"Honduras",
+"honduras"
+],
+"HKG": [
+"Hong Kong",
+"hong-kong"
+],
+"HUN": [
+"Hungria",
+"hungria"
+],
+"IMN": [
+"Ilha de Man",
+"ilha-de-man"
+],
+"CYM": [
+"Ilhas Cayman",
+"cayman-ilhas"
+],
+"FRO": [
+"Ilhas Faroé",
+""
+],
+"MNP": [
+"Ilhas Marianas do Norte",
+"marianas-do-norte-ilhas"
+],
+"MHL": [
+"Ilhas Marshall",
+"marshall-ilhas"
+],
+"SLB": [
+"Ilhas Salomão",
+"salomao-ilhas"
+],
+"TCA": [
+"Ilhas Turcas e Caicos",
+"turcas-e-caicos-ilhas"
+],
+"VIR": [
+"Ilhas Virgens Americanas",
+"virgens-ilhas-americanas"
+],
+"VGB": [
+"Ilhas Virgens Britânicas",
+"virgens-ilhas-britanicas"
+],
+"CHI": [
+"Ilhas do Canal",
+""
+],
+"IDN": [
+"Indonésia",
+"indonesia"
+],
+"IRQ": [
+"Iraque",
+"iraque"
+],
+"IRL": [
+"Irlanda",
+"irlanda"
+],
+"IRN": [
+"Irã",
+"ira"
+],
+"ISL": [
+"Islândia",
+"islandia"
+],
+"ISR": [
+"Israel",
+"israel"
+],
+"ITA": [
+"Itália",
+"italia"
+],
+"YEM": [
+"Iêmen",
+"iemen"
+],
+"JAM": [
+"Jamaica",
+"jamaica"
+],
+"JPN": [
+"Japão",
+"japao"
+],
+"JOR": [
+"Jordânia",
+"jordania"
+],
+"KIR": [
+"Kiribati",
+"kiribati"
+],
+"XKX": [
+"Kosovo",
+""
+],
+"KWT": [
+"Kuwait",
+"coveite-kuweit"
+],
+"LAO": [
+"Laos",
+"laos"
+],
+"LSO": [
+"Lesoto",
+"lesoto"
+],
+"LVA": [
+"Letônia",
+"letonia"
+],
+"LBR": [
+"Libéria",
+"liberia"
+],
+"LIE": [
+"Liechtenstein",
+"liechtenstein"
+],
+"LTU": [
+"Lituânia",
+"lituania"
+],
+"LUX": [
+"Luxemburgo",
+"luxemburgo"
+],
+"LBN": [
+"Líbano",
+"libano"
+],
+"LBY": [
+"Líbia",
+"libia"
+],
+"MAC": [
+"Macau",
+"macau"
+],
+"MKD": [
+"Macedônia do Norte",
+"macedonia"
+],
+"MDG": [
+"Madagascar",
+"madagascar"
+],
+"MWI": [
+"Malawi",
+"malavi"
+],
+"MDV": [
+"Maldivas",
+"maldivas"
+],
+"MLI": [
+"Mali",
+"mali"
+],
+"MLT": [
+"Malta",
+"malta"
+],
+"MYS": [
+"Malásia",
+"malasia"
+],
+"MAR": [
+"Marrocos",
+"marrocos"
+],
+"MRT": [
+"Mauritânia",
+"mauritania"
+],
+"MUS": [
+"Maurício",
+"mauricio"
+],
+"MMR": [
+"Mianmar",
+"mianmar"
+],
+"FSM": [
+"Micronésia",
+"micronesia"
+],
+"MDA": [
+"Moldávia",
+"moldavia"
+],
+"MNG": [
+"Mongólia",
+"mongolia"
+],
+"MNE": [
+"Montenegro",
+"montenegro"
+],
+"MOZ": [
+"Moçambique",
+"mocambique"
+],
+"MEX": [
+"México",
+"mexico"
+],
+"MCO": [
+"Mônaco",
+"monaco"
+],
+"NAM": [
+"Namíbia",
+"namibia"
+],
+"NRU": [
+"Nauru",
+"nauru"
+],
+"NPL": [
+"Nepal",
+"nepal"
+],
+"NIC": [
+"Nicarágua",
+"nicaragua"
+],
+"NGA": [
+"Nigéria",
+"nigeria"
+],
+"NOR": [
+"Noruega",
+"noruega"
+],
+"NCL": [
+"Nova Caledônia",
+"nova-caledonia"
+],
+"NZL": [
+"Nova Zelândia",
+"nova-zelandia"
+],
+"NER": [
+"Níger",
+"niger"
+],
+"OMN": [
+"Omã",
+"oma"
+],
+"PLW": [
+"Palau",
+"palau"
+],
+"PSE": [
+"Palestina",
+"palestina"
+],
+"PAN": [
+"Panamá",
+"panama"
+],
+"PNG": [
+"Papua-Nova Guiné",
+"papua-nova-guine"
+],
+"PAK": [
+"Paquistão",
+"paquistao"
+],
+"PRY": [
+"Paraguai",
+"paraguai"
+],
+"NLD": [
+"Países Baixos (Holanda)",
+"paises-baixos-holanda"
+],
+"PER": [
+"Peru",
+"peru"
+],
+"PYF": [
+"Polinésia Francesa",
+"polinesia-francesa"
+],
+"POL": [
+"Polônia",
+"polonia"
+],
+"PRI": [
+"Porto Rico",
+"porto-rico"
+],
+"PRT": [
+"Portugal",
+"portugal"
+],
+"KGZ": [
+"Quirguistão",
+"quirguistao"
+],
+"KEN": [
+"Quênia",
+"quenia"
+],
+"GBR": [
+"Reino Unido",
+"reino-unido"
+],
+"CAF": [
+"República Centro-Africana",
+"republica-centro-africana"
+],
+"COD": [
+"República Democrática do Congo",
+"congo-republica-democratica"
+],
+"DOM": [
+"República Dominicana",
+"republica-dominicana"
+],
+"CZE": [
+"República Tcheca",
+"tcheca-republica"
+],
+"ROU": [
+"Romênia",
+"romenia"
+],
+"RWA": [
+"Ruanda",
+"ruanda"
+],
+"RUS": [
+"Rússia",
+"russia"
+],
+"WSM": [
+"Samoa",
+"samoa"
+],
+"ASM": [
+"Samoa Americana",
+"samoa-americana"
+],
+"SMR": [
+"San Marino",
+"san-marino"
+],
+"LCA": [
+"Santa Lúcia",
+"santa-lucia"
+],
+"SYC": [
+"Seicheles",
+"seicheles"
+],
+"SEN": [
+"Senegal",
+"senegal"
+],
+"SLE": [
+"Serra Leoa",
+"serra-leoa"
+],
+"SGP": [
+"Singapura",
+"singapura"
+],
+"SXM": [
+"Sint Maarten",
+"sint-maarten"
+],
+"SOM": [
+"Somália",
+"somalia"
+],
+"LKA": [
+"Sri Lanka",
+"sri-lanka"
+],
+"SDN": [
+"Sudão",
+"sudao"
+],
+"SSD": [
+"Sudão do Sul",
+"sudao-do-sul"
+],
+"SUR": [
+"Suriname",
+"suriname"
+],
+"SWE": [
+"Suécia",
+"suecia"
+],
+"CHE": [
+"Suíça",
+"suica"
+],
+"KNA": [
+"São Cristóvão e Névis",
+"sao-cristovao-e-nevis"
+],
+"MAF": [
+"São Martinho",
+"sao-martinho-ilha-de-parte-francesa"
+],
+"STP": [
+"São Tomé e Príncipe",
+"sao-tome-e-principe"
+],
+"VCT": [
+"São Vicente e Granadinas",
+"sao-vicente-e-granadinas"
+],
+"SRB": [
+"Sérvia",
+"servia"
+],
+"SYR": [
+"Síria",
+"siria"
+],
+"TJK": [
+"Tadjiquistão",
+"tadjiquistao"
+],
+"THA": [
+"Tailândia",
+"tailandia"
+],
+"TZA": [
+"Tanzânia",
+"tanzania"
+],
+"TLS": [
+"Timor-Leste",
+"timor-leste"
+],
+"TGO": [
+"Togo",
+"togo"
+],
+"TON": [
+"Tonga",
+"tonga"
+],
+"TTO": [
+"Trinidad e Tobago",
+"trinidad-e-tobago"
+],
+"TUN": [
+"Tunísia",
+"tunisia"
+],
+"TKM": [
+"Turcomenistão",
+"turcomenistao"
+],
+"TUR": [
+"Turquia",
+"turquia"
+],
+"TUV": [
+"Tuvalu",
+"tuvalu"
+],
+"UKR": [
+"Ucrânia",
+"ucrania"
+],
+"UGA": [
+"Uganda",
+"uganda"
+],
+"URY": [
+"Uruguai",
+"uruguai"
+],
+"UZB": [
+"Uzbequistão",
+"uzbequistao"
+],
+"VUT": [
+"Vanuatu",
+"vanuatu"
+],
+"VEN": [
+"Venezuela",
+"venezuela"
+],
+"VNM": [
+"Vietnã",
+"vietna"
+],
+"ZWE": [
+"Zimbábue",
+"zimbabue"
+],
+"ZMB": [
+"Zâmbia",
+"zambia"
+],
+"ZAF": [
+"África do Sul",
+"africa-do-sul"
+],
+"AUT": [
+"Áustria",
+"austria"
+],
+"IND": [
+"Índia",
+"india"
+]
+}
+}
