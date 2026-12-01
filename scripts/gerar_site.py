@@ -1119,6 +1119,7 @@ def pagina(B: Base, caminho, titulo, descricao, corpo, ativo="", migalhas=None, 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/estilo.css?v={v}">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={ADSENSE_CLIENT}" crossorigin="anonymous"></script>
 {ld}</head>
 <body>
 <header class="top"><div class="top-in">
@@ -2919,6 +2920,9 @@ def pg_sugestoes(B: Base) -> str:
                   "Envie uma sugestão, crítica ou correção para o Economia em Números. A mensagem chega por e-mail e é lida por uma pessoa.",
                   corpo, "/sugestoes/", [(None, "Sugestões e críticas")])
 
+
+# Google AdSense (anúncios automáticos; o ads.txt na raiz autoriza a conta)
+ADSENSE_CLIENT = "ca-pub-6821901461220676"
 
 # Páginas de privacidade e contato (exigidas para anúncios e boa prática de LGPD). O texto é o mesmo em toda a Família em Números.
 PRIVACIDADE_HTML = """<p class="lede">Esta página explica quais dados o __NOME__ coleta, por que coleta e quais são os seus direitos. Em resumo: não pedimos cadastro, não vendemos dados e não usamos cookies de rastreamento próprios.</p>
@@ -5028,6 +5032,7 @@ def gerar(dados_path: Path, saida: Path, calendario_path: Path = RAIZ / "data" /
         shutil.copy(SITE / "og.png", saida / "assets" / "og.png")
     (saida / "CNAME").write_text(DOMINIO + "\n", encoding="utf-8")
     (saida / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n", encoding="utf-8")
+    (saida / "ads.txt").write_text(f"google.com, {ADSENSE_CLIENT.removeprefix('ca-')}, DIRECT, f08c47fec0942fa0\n", encoding="utf-8")
     (saida / "llms.txt").write_text(LLMS_TXT.replace("__BASE__", BASE), encoding="utf-8")
     extras_set = set(extras)
     prio = {"/": "1.0", "/juros/": "0.9", "/emprego/": "0.9", "/atividade/": "0.9", "/cambio/": "0.9", "/contas-publicas/": "0.9", "/credito/": "0.9", "/industria-e-varejo/": "0.9", "/setor-externo/": "0.9", "/bolsa-familia/": "0.9", "/municipios/": "0.8", "/inflacao/": "0.9", "/calculadora/": "0.8", "/calculadora/reajuste-de-aluguel/": "0.8", "/dados/": "0.5", "/sobre/": "0.3", "/sugestoes/": "0.2", "/contato/": "0.2", "/privacidade/": "0.2"}
