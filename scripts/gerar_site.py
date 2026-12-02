@@ -3369,6 +3369,18 @@ def pg_sal_hub(B: Base) -> str:
                   corpo, "/emprego/", [("/emprego/", "Emprego"), (None, "Salários")])
 
 
+# Profissões em que a maioria trabalha fora da CLT: o Caged só vê as poucas contratações com carteira, e o valor
+# engana quem procura o salário típico (oficial de justiça com "R$ 1.848"). Título e texto avisam isso.
+_FORA_SERV = ("A maior parte de quem exerce esta função é servidor público concursado ou eleito, fora da CLT, "
+              "com salário definido em lei ou no edital do concurso.")
+SAL_FORA_CLT = {
+    **{c: "Militares das Forças Armadas não são contratados pela CLT; o soldo é definido em lei." for c in ("010105", "010210", "010215", "010310")},
+    **{c: _FORA_SERV for c in ("111120", "111405", "111410", "111415", "254405", "254410", "351410", "351425", "517220")},
+    **{c: "O titular do cartório recebe a delegação por concurso público e não é contratado pela CLT; a renda dele vem dos emolumentos."
+       for c in ("241315", "241325", "241330", "241335")},
+}
+
+
 def pg_sal(B: Base, c: str) -> str:
     S = B.sal
     n, p25, p50, p75 = S["br"][c]
@@ -3382,7 +3394,9 @@ def pg_sal(B: Base, c: str) -> str:
         if v:
             cidades.append((m6, v))
     cidades.sort(key=lambda x: -x[1][0])
-    hero = card(f'<span class="eyebrow">Salário · {esc(periodo)}</span><h1>Salário de {esc(sal_min(nome))}: R$ {nf(p50, 0)}</h1>'
+    fora = SAL_FORA_CLT.get(c)
+    clt = " com carteira assinada" if fora else ""
+    hero = card(f'<span class="eyebrow">Salário · {esc(periodo)}</span><h1>Salário de {esc(sal_min(nome))}{clt}: R$ {nf(p50, 0)}</h1>'
                 f'<p class="lede">Metade das {nf(n, 0)} pessoas contratadas como {esc(sal_min(nome))} no Brasil de {periodo} começou ganhando até '
                 f'<strong>R$ {nf(p50, 0)}</strong> por mês. A faixa do meio vai de R$ {nf(p25, 0)} a R$ {nf(p75, 0)}: um quarto ganhou menos e um quarto ganhou mais.</p>')
     tiles_ = ('<div class="tiles">' + tile("Salário mediano", f"R$ {nf(p50, 0)}", "por mês", "", "a") + tile("Faixa do meio", f"R$ {nf(p25, 0)} a {nf(p75, 0)}", "", "", "g")
@@ -3404,9 +3418,19 @@ def pg_sal(B: Base, c: str) -> str:
     nota = card("<p class=\"small\">Salário de contratação com carteira assinada (Novo Caged), contratos com salário mensal e jornada de 30 horas ou mais. "
                 f"Não é a média de quem já trabalha na profissão. Código CBO {c[:4]}-{c[4:]}. Fonte: {F_SAL}. "
                 f'<a href="{SAL_URL}">Ver outras profissões →</a></p>')
-    corpo = hero + tiles_ + f'<div class="cols">{tu}{tc}</div>' + rel + nota
-    return pagina(B, sal_url(S, c), f"Salário de {sal_min(nome)}: R$ {nf(p50, 0)} (mediana de contratação) por estado e cidade",
-                  f"Quanto ganha {sal_min(nome)}: salário mediano de contratação de R$ {nf(p50, 0)} no Brasil ({periodo}), com {nf(n, 0)} contratações. Por estado e nas cidades que mais contratam.",
+    aviso = (card(f'<h2>Atenção: estes números são só das contratações com carteira assinada</h2><p>{esc(fora)} '
+                  f'O Novo Caged registra apenas quem é contratado pela CLT, por isso os {nf(n, 0)} casos abaixo são uma parte pequena da profissão '
+                  'e o valor não representa o salário típico de quem a exerce.</p>') if fora else "")
+    corpo = hero + aviso + tiles_ + f'<div class="cols">{tu}{tc}</div>' + rel + nota
+    if fora:
+        titulo = f"Salário de {sal_min(nome)} com carteira assinada (CLT): R$ {nf(p50, 0)} de mediana"
+        desc = (f"Quanto ganha {sal_min(nome)} contratado pela CLT: mediana de R$ {nf(p50, 0)} em {nf(n, 0)} contratações ({periodo}). "
+                f"{fora} Veja por que o valor é diferente.")
+    else:
+        titulo = f"Salário de {sal_min(nome)}: R$ {nf(p50, 0)} (mediana de contratação) por estado e cidade"
+        desc = (f"Quanto ganha {sal_min(nome)}: salário mediano de contratação de R$ {nf(p50, 0)} no Brasil ({periodo}), "
+                f"com {nf(n, 0)} contratações. Por estado e nas cidades que mais contratam.")
+    return pagina(B, sal_url(S, c), titulo, desc,
                   corpo, "/emprego/", [("/emprego/", "Emprego"), (SAL_URL, "Salários"), (None, nome)])
 
 
