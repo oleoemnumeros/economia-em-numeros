@@ -51,7 +51,7 @@ class TestSite(unittest.TestCase):
                 try:
                     from PIL import Image
                     self.assertEqual(Image.open(png).size, (1200, 630))
-                    self.assertEqual(Image.open(pg.parent / "card-instagram.png").size, (1080, 1350))   # Instagram
+                    self.assertEqual(Image.open(pg.parent / "card-instagram.png").size, (1080, 1080))   # Instagram
                 except ImportError:
                     pass
                 self.assertIn('id="post-ig"', h)
