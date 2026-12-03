@@ -460,34 +460,35 @@ class Base:
                 "grupos": grupos, "subs": subs}
 
     def nav(self) -> list:
-        # ordem pelo que o público mais procura (no celular só cabem 4 ou 5 itens na tela); temas de analista depois
-        itens = [("/", "Início"), ("/resumo/", "Resumos")]  # padrão da família: Início e Resumos primeiro
+        # Início, Resumos e Sumário primeiro (o Sumário explica cada aba); depois o que o público mais procura no dia a dia
+        # (sua cidade, inflação, juros, dólar, emprego); por fim os temas de analista. No celular só cabem 4 ou 5 itens na tela.
+        itens = [("/", "Início"), ("/resumo/", "Resumos"), ("/sumario/", "Sumário")]
         if self.tem_mun:
-            itens.append(("/municipios/", "Municípios"))
-        itens += [("/inflacao/", "Inflação"), ("/juros/", "Juros e Copom")]
+            itens.append(("/municipios/", "Sua cidade"))
+        itens += [("/inflacao/", "Inflação"), ("/juros/", "Selic e Copom")]
+        if getattr(self, "juros", None):
+            itens.append(("/juros-dos-bancos/", "Juros dos bancos"))
         if self.tem_cambio:
-            itens.append(("/cambio/", "Câmbio"))
+            itens.append(("/cambio/", "Dólar"))
         if self.tem_bf:
             itens.append(("/bolsa-familia/", "Bolsa Família"))
         if self.tem_emprego:
             itens.append(("/emprego/", "Emprego"))
         if getattr(self, "sal", None):
             itens.append(("/salarios/", "Salários"))
-        if getattr(self, "paises", None):
-            itens.append((PAISES_URL, "Países"))
-        itens.append(("/calculadora/", "Calculadora"))
+        itens.append(("/calculadora/", "Calculadoras"))
         if self.tem_atividade:
-            itens.append(("/atividade/", "Atividade"))
+            itens.append(("/atividade/", "PIB"))
         if self.tem_ibge:
             itens.append(("/industria-e-varejo/", "Indústria e varejo"))
         if self.tem_credito:
             itens.append(("/credito/", "Crédito"))
-        if getattr(self, "juros", None):
-            itens.append(("/juros-dos-bancos/", "Juros dos bancos"))
         if self.tem_externo:
             itens.append(("/setor-externo/", "Setor externo"))
         if self.tem_fiscal:
             itens.append(("/contas-publicas/", "Contas públicas"))
+        if getattr(self, "paises", None):
+            itens.append((PAISES_URL, "Países"))
         return itens + [("/sobre/", "Como funciona")]
 
     # Câmbio ---------------------------------------------------------------
@@ -1321,7 +1322,8 @@ def pg_inicio(B: Base) -> str:
                 "<h1>Juros, inflação e expectativas da economia, em números simples</h1>"
                 '<p class="lede">Os principais indicadores da economia brasileira em um só lugar, direto das fontes oficiais: '
                 f"a <strong>Selic está em {pct(B.selic, 2)} ao ano</strong> e a inflação em 12 meses é de <strong>{pct(B.ipca_12[ref], 2)}</strong> ({mes_nome(ref)}). "
-                "Sem cadastro e sem opinião: só o número, a fonte e a data.</p>")
+                "Sem cadastro e sem opinião: só o número, a fonte e a data.</p>"
+                '<p><a class="ir" href="/sumario/">Não sabe por onde começar? Veja o que tem em cada aba →</a></p>')
     sel19 = [(d, v) for d, v in B.mud if d >= dt.date(2019, 1, 1)] or B.mud
     selic = grafico(B, "selic-meta", "Taxa Selic (meta do Copom) desde 2019", F_SELIC,
                     svg_degraus(sel19, B.hoje, "Gráfico em degraus da meta da taxa Selic desde 2019", unidade="% ao ano"),
@@ -4537,7 +4539,7 @@ def resumos_home(B: Base) -> str:
     return f'<div class="cols">{"".join(cards)}</div>' if cards else ""
 
 
-LLMS_TXT = '# Economia em Números\n\n> Indicadores da economia brasileira (juros, inflação, emprego, atividade, câmbio, contas públicas, crédito) e dados por município, como Bolsa Família e PIB, em páginas simples e atualizadas a partir de fontes oficiais.\n\nCada indicador tem página própria com valor mais recente, variação, série histórica e link para a fonte oficial. As páginas de município juntam população, PIB, contas da prefeitura, emprego formal e Bolsa Família.\n\n## Principais páginas\n- [Resumo](__BASE__/resumo/): os principais números da economia hoje\n- [Juros e Selic](__BASE__/juros/): meta da Selic, decisões e atas do Copom, expectativas do Boletim Focus\n- [Histórico do Boletim Focus](__BASE__/juros/focus/): como as projeções do mercado para IPCA, Selic, PIB e dólar mudaram semana a semana\n- [Inflação](__BASE__/inflacao/): IPCA do Brasil, por região e por grupo e item\n- [Emprego](__BASE__/emprego/): desocupação (PNAD) e vagas formais (Novo Caged)\n- [Cidades que mais criaram empregos](__BASE__/emprego/cidades/): saldo de vagas com carteira em 12 meses em cada município, por estado e setor (Novo Caged)\n- [Salário por profissão](__BASE__/salarios/): salário de contratação de cada profissão no Brasil, por estado e cidade (Novo Caged)\n- [Atividade](__BASE__/atividade/): PIB e IBC-Br\n- [Indústria e varejo](__BASE__/industria-e-varejo/): produção industrial e vendas no varejo\n- [Câmbio](__BASE__/cambio/): dólar\n- [Crédito](__BASE__/credito/): crédito e inadimplência das famílias\n- [Contas públicas](__BASE__/contas-publicas/)\n- [Setor externo](__BASE__/setor-externo/)\n- [Bolsa Família por município](__BASE__/bolsa-familia/): famílias e valor pago em cada município\n- [Municípios](__BASE__/municipios/): PIB, população, contas e dívida das prefeituras\n- [Calculadora](__BASE__/calculadora/): correção de valores por indicadores\n- [Reajuste de aluguel](__BASE__/calculadora/reajuste-de-aluguel/): IGP-M, IPCA, INPC e IGP-DI acumulados em 12 meses para cada mês de aniversário do contrato\n- [Dados abertos](__BASE__/dados/): tabelas para baixar\n- [Como funciona](__BASE__/sobre/): fonte de cada série\n\n## Fontes\n- IBGE (SIDRA), Banco Central (SGS, Focus, Copom), Ministério do Trabalho e Emprego (Novo Caged), MDS e CGU (Bolsa Família) e Tesouro Nacional (Siconfi).\n- A lista completa de séries e tabelas está em __BASE__/sobre/.\n\n## Como citar\n- Cite o nome do portal e o link da página usada. Os dados são públicos e os links levam à fonte oficial.\n- Cada página mostra o período dos dados. Informe o período ao usar um número.\n- O portal é independente e não tem ligação com governo, empresas ou instituições financeiras.\n\n## Família em Números\nPortais independentes de dados públicos do Brasil: Óleo em Números (https://oleoemnumeros.com.br), Comex em Números (https://comexemnumeros.com.br), Voo em Números (https://vooemnumeros.com.br), Economia em Números (https://economiaemnumeros.com.br), Imóveis em Números (https://imoveisemnumeros.com.br) e Investimento em Números (https://investimentoemnumeros.com.br).\n\n## Contato\n- Erros, sugestões e pedidos de dados: __BASE__/contato/\n'
+LLMS_TXT = '# Economia em Números\n\n> Indicadores da economia brasileira (juros, inflação, emprego, atividade, câmbio, contas públicas, crédito) e dados por município, como Bolsa Família e PIB, em páginas simples e atualizadas a partir de fontes oficiais.\n\nCada indicador tem página própria com valor mais recente, variação, série histórica e link para a fonte oficial. As páginas de município juntam população, PIB, contas da prefeitura, emprego formal e Bolsa Família.\n\n## Principais páginas\n- [Resumo](__BASE__/resumo/): os principais números da economia hoje\n- [Sumário](__BASE__/sumario/): o que tem em cada aba do site, por assunto\n- [Juros e Selic](__BASE__/juros/): meta da Selic, decisões e atas do Copom, expectativas do Boletim Focus\n- [Histórico do Boletim Focus](__BASE__/juros/focus/): como as projeções do mercado para IPCA, Selic, PIB e dólar mudaram semana a semana\n- [Inflação](__BASE__/inflacao/): IPCA do Brasil, por região e por grupo e item\n- [Emprego](__BASE__/emprego/): desocupação (PNAD) e vagas formais (Novo Caged)\n- [Cidades que mais criaram empregos](__BASE__/emprego/cidades/): saldo de vagas com carteira em 12 meses em cada município, por estado e setor (Novo Caged)\n- [Salário por profissão](__BASE__/salarios/): salário de contratação de cada profissão no Brasil, por estado e cidade (Novo Caged)\n- [Atividade](__BASE__/atividade/): PIB e IBC-Br\n- [Indústria e varejo](__BASE__/industria-e-varejo/): produção industrial e vendas no varejo\n- [Câmbio](__BASE__/cambio/): dólar\n- [Crédito](__BASE__/credito/): crédito e inadimplência das famílias\n- [Contas públicas](__BASE__/contas-publicas/)\n- [Setor externo](__BASE__/setor-externo/)\n- [Bolsa Família por município](__BASE__/bolsa-familia/): famílias e valor pago em cada município\n- [Municípios](__BASE__/municipios/): PIB, população, contas e dívida das prefeituras\n- [Calculadora](__BASE__/calculadora/): correção de valores por indicadores\n- [Reajuste de aluguel](__BASE__/calculadora/reajuste-de-aluguel/): IGP-M, IPCA, INPC e IGP-DI acumulados em 12 meses para cada mês de aniversário do contrato\n- [Dados abertos](__BASE__/dados/): tabelas para baixar\n- [Como funciona](__BASE__/sobre/): fonte de cada série\n\n## Fontes\n- IBGE (SIDRA), Banco Central (SGS, Focus, Copom), Ministério do Trabalho e Emprego (Novo Caged), MDS e CGU (Bolsa Família) e Tesouro Nacional (Siconfi).\n- A lista completa de séries e tabelas está em __BASE__/sobre/.\n\n## Como citar\n- Cite o nome do portal e o link da página usada. Os dados são públicos e os links levam à fonte oficial.\n- Cada página mostra o período dos dados. Informe o período ao usar um número.\n- O portal é independente e não tem ligação com governo, empresas ou instituições financeiras.\n\n## Família em Números\nPortais independentes de dados públicos do Brasil: Óleo em Números (https://oleoemnumeros.com.br), Comex em Números (https://comexemnumeros.com.br), Voo em Números (https://vooemnumeros.com.br), Economia em Números (https://economiaemnumeros.com.br), Imóveis em Números (https://imoveisemnumeros.com.br) e Investimento em Números (https://investimentoemnumeros.com.br).\n\n## Contato\n- Erros, sugestões e pedidos de dados: __BASE__/contato/\n'
 
 
 # ---------------------------------------------------------------- Juros dos bancos (Banco Central, taxaJuros v2)
@@ -5327,6 +5329,7 @@ def gerar(dados_path: Path, saida: Path, calendario_path: Path = RAIZ / "data" /
                 ig = resumo_png(B, s).with_name(resumo_png(B, s).stem + "-instagram.png")
                 if ig.exists():
                     shutil.copy(ig, saida / resumo_url(s).strip("/") / "card-instagram.png")
+    paginas.append(("/sumario/", pg_sumario(B, {c for c, _ in paginas} | {"/dados/", "/resumo/"})))
     paginas.append(("/dados/", pg_dados(B)))  # por último: lista os CSV de todos os gráficos já montados
     for caminho, conteudo in paginas:
         if caminho in TEMAS_PAGINAS:
@@ -5378,6 +5381,66 @@ def busca_geral(B: Base, paginas: list) -> str:
         for m in sorted(B.bf["mun"].values(), key=lambda m: -(m.get("fam") or m.get("pop") or 0)):
             itens.append([f'Bolsa Família em {m["nome"]} ({m["sigla"]})', f"/bolsa-familia/{m['uf_slug']}/{m['slug']}/", "Bolsa Família"])
     return json.dumps(itens, ensure_ascii=False, separators=(",", ":"))
+
+
+# ---------------------------------------------------------------- Sumário: o que tem em cada aba
+# Grupos na ordem de quem chega: primeiro o bolso e a cidade, depois juros, trabalho, ritmo da economia e governo.
+# Cada item: (caminho, título, o que responde, quando atualiza). Só aparece se a página existir.
+SUMARIO = [
+    ("No seu bolso", "Preços, juros que você paga, dólar e correção de valores", [
+        ("/inflacao/", "Inflação (IPCA)", "Quanto os preços subiram no mês e em 12 meses, no Brasil e em 16 regiões, e o que mais pesou: alimentos, energia, combustível.", "todo mês"),
+        ("/juros-dos-bancos/", "Juros dos bancos", "Quanto cada banco cobra no cheque especial, cartão, empréstimo pessoal, consignado e financiamento de imóvel e carro.", "toda semana"),
+        ("/cambio/", "Dólar", "A cotação do dólar, a variação no dia, no ano e em 12 meses, e o que o mercado espera.", "todo dia útil"),
+        ("/calculadora/", "Calculadora do IPCA", "Corrija um valor pelo IPCA, INPC, IGP-M ou IGP-DI entre dois meses quaisquer.", "todo mês"),
+        ("/calculadora/reajuste-de-aluguel/", "Reajuste de aluguel", "Quanto sobe o aluguel no aniversário do contrato, pelo IGP-M, IPCA, INPC ou IGP-DI.", "todo mês"),
+    ]),
+    ("Na sua cidade", "Dados de cada município, com busca pelo nome", [
+        ("/municipios/", "Sua cidade: PIB e contas", "População, PIB, de onde vem e para onde vai o dinheiro da prefeitura e quanto ela deve.", "todo ano"),
+        ("/bolsa-familia/", "Bolsa Família por cidade", "Quantas famílias recebem e quanto foi pago em cada município e estado.", "todo mês"),
+        ("/fpm/", "FPM por município", "Quanto cada prefeitura recebe do Fundo de Participação dos Municípios, a cada repasse.", "a cada 10 dias"),
+        ("/emprego/cidades/", "Empregos por cidade", "Quantas vagas com carteira cada município criou ou fechou em 12 meses, e em quais setores.", "todo mês"),
+    ]),
+    ("Trabalho e salário", "Desemprego, vagas e quanto paga cada profissão", [
+        ("/emprego/", "Emprego e desemprego", "A taxa de desocupação no Brasil e em cada estado e as vagas formais criadas no mês.", "todo mês"),
+        ("/salarios/", "Salário por profissão", "O salário de contratação de mais de 2 mil profissões, por estado e cidade.", "todo mês"),
+    ]),
+    ("Juros e mercado", "Selic, Copom, expectativas e crédito", [
+        ("/juros/", "Selic e Copom", "A Selic hoje, o calendário e as atas do Copom e o que o mercado espera no Boletim Focus.", "a cada reunião e toda semana"),
+        ("/juros/focus/", "Histórico do Boletim Focus", "Como as projeções para IPCA, Selic, PIB e dólar mudaram semana a semana.", "toda semana"),
+        ("/credito/", "Crédito e inadimplência", "Juros médios, endividamento e inadimplência das famílias.", "todo mês"),
+    ]),
+    ("Ritmo da economia", "Produção, consumo e crescimento", [
+        ("/atividade/", "PIB e IBC-Br", "Quanto a economia cresceu no trimestre e o termômetro mensal do Banco Central.", "todo mês e todo trimestre"),
+        ("/industria-e-varejo/", "Indústria e varejo", "Produção das fábricas e vendas do comércio, mês a mês.", "todo mês"),
+    ]),
+    ("Governo e Brasil no mundo", "Contas do governo, contas externas e comparação com outros países", [
+        ("/contas-publicas/", "Contas públicas", "Resultado das contas do governo e a dívida pública.", "todo mês"),
+        ("/setor-externo/", "Setor externo", "Balança comercial, reservas internacionais e investimento estrangeiro.", "todo mês"),
+        ("/paises/", "Países", "PIB, inflação, desemprego e outros indicadores de mais de 200 países, comparados com o Brasil.", "todo ano"),
+    ]),
+    ("Para acompanhar e baixar", "Resumos prontos, dados e método", [
+        ("/resumo/", "Resumos", "O resumo da semana (Boletim Focus) e o do mês (inflação), com imagem e texto para compartilhar.", "toda semana e todo mês"),
+        ("/dados/", "Dados em CSV", "Todas as tabelas e gráficos do site para baixar.", "a cada atualização"),
+        ("/sobre/", "Como funciona", "De onde vem cada número e como é calculado.", ""),
+    ]),
+]
+
+
+def pg_sumario(B: Base, existentes: set) -> str:
+    hero = card('<span class="eyebrow">Sumário</span><h1>O que você encontra no Economia em Números</h1>'
+                '<p class="lede">O site tem muita coisa. Aqui está cada aba, separada por assunto, com o que ela responde e de quanto em quanto tempo '
+                'os números mudam. Tudo vem de fontes oficiais e se atualiza sozinho.</p>'
+                '<p class="small">Atalhos: ' + " · ".join(f'<a href="#s{k}">{esc(g)}</a>' for k, (g, _, _) in enumerate(SUMARIO, 1)) + "</p>")
+    grupos = []
+    for k, (grupo, sub, itens) in enumerate(SUMARIO, 1):
+        cartoes = [f'<li><a href="{cam}"><span class="cont-tag">{("Atualiza " + esc(quando)) if quando else "Método"}</span>'
+                   f'<b>{esc(tit)}</b><span class="cont-d">{esc(desc)}</span></a></li>'
+                   for cam, tit, desc, quando in itens if cam in existentes]
+        if cartoes:
+            grupos.append(card(f'<h2 id="s{k}">{esc(grupo)}</h2><p class="small">{esc(sub)}</p><ul class="cont-grid">{"".join(cartoes)}</ul>'))
+    return pagina(B, "/sumario/", "Sumário: o que tem em cada aba do Economia em Números",
+                  "Guia do site: inflação, juros dos bancos, dólar, dados da sua cidade, Bolsa Família, FPM, emprego, salários, Selic, PIB, contas públicas e mais.",
+                  hero + "".join(grupos), "/sumario/", [(None, "Sumário")])
 
 
 # ---------------------------------------------------------------- Temas para postar (X, Instagram, LinkedIn)

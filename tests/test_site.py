@@ -96,7 +96,7 @@ class TestSite(unittest.TestCase):
 
     def test_canonical_e_sitemap(self):
         s = self.ler("sitemap.xml")
-        self.assertEqual(s.count("<url>"), 8 + 16 + 1 + 27 + 2 + 1 + 1 + 2 + 1 + 3 + 1)  # + reajuste de aluguel; + resumos: lista, semana e mês
+        self.assertEqual(s.count("<url>"), 8 + 16 + 1 + 27 + 2 + 1 + 1 + 2 + 1 + 3 + 1 + 1)  # + sumário; + reajuste de aluguel; + resumos: lista, semana e mês
         self.assertNotIn("404", s)
         self.assertIn('<link rel="canonical" href="https://economiaemnumeros.com.br/inflacao/salvador/">', self.ler("inflacao/salvador/index.html"))
         self.assertIn('content="noindex"', self.ler("404.html"))
@@ -306,7 +306,7 @@ class TestSite(unittest.TestCase):
 
     def test_nav_e_home_com_cartoes(self):
         h = self.ler("index.html")
-        for rotulo in ("Atividade", "Câmbio"):
+        for rotulo in ("PIB", "Dólar", "Sumário"):
             self.assertIn(f'">{rotulo}</a>', h)
         self.assertIn('href="/cambio/"', h)
         self.assertIn('href="/atividade/"', h)
@@ -339,7 +339,7 @@ class TestSemDadosNovos(unittest.TestCase):
                 dados.pop(k)
             (d / "dados.json").write_text(json.dumps(dados), encoding="utf-8")
             cam = g.gerar(d / "dados.json", d / "docs", resumos_path=d / "nao_existe.json")
-            self.assertEqual(len(cam), 29)  # + reajuste de aluguel; sem Emprego/Atividade/Indústria/Crédito/Câmbio/Contas públicas: 8 básicas (com /sugestoes/, /contato/ e /privacidade/) + 16 áreas + /dados/ + 3 de resumos (lista, semana, mês)
+            self.assertEqual(len(cam), 30)  # + sumário; + reajuste de aluguel; sem Emprego/Atividade/Indústria/Crédito/Câmbio/Contas públicas: 8 básicas (com /sugestoes/, /contato/ e /privacidade/) + 16 áreas + /dados/ + 3 de resumos (lista, semana, mês)
             self.assertFalse((d / "docs" / "emprego").exists())
             for rel in ("index.html", "juros/index.html"):
                 t = (d / "docs" / rel).read_text(encoding="utf-8")
@@ -486,7 +486,7 @@ class TestCreditoEIndustriaVarejo(unittest.TestCase):
 
     def test_menu_e_dados_seguem_a_ordem_de_leitura_do_analista(self):
         # menu pela procura do público (no celular só os primeiros itens aparecem); temas de analista no fim
-        ordem = ["/inflacao/", "/juros/", "/cambio/", "/emprego/", "/calculadora/", "/atividade/", "/industria-e-varejo/", "/credito/",
+        ordem = ["/sumario/", "/inflacao/", "/juros/", "/cambio/", "/emprego/", "/calculadora/", "/atividade/", "/industria-e-varejo/", "/credito/",
                  "/setor-externo/", "/contas-publicas/", "/sobre/"]
         topo = self.ler("index.html")
         topo = topo[topo.index("<nav"):topo.index("</nav>")]
@@ -1458,7 +1458,8 @@ class TestMunicipios(unittest.TestCase):
         topo = self.ler("index.html")
         hrefs = re.findall(r'<a href="([^"]+)"', topo[topo.index("<nav"):topo.index("</nav>")])
         self.assertIn("/municipios/", hrefs)
-        self.assertEqual(hrefs[2], "/municipios/")   # logo depois de Início e Resumos
+        self.assertEqual(hrefs[2], "/sumario/")      # Início, Resumos e Sumário primeiro
+        self.assertEqual(hrefs[3], "/municipios/")   # depois, a sua cidade
         self.assertIn("Buscar uma cidade", topo)
         self.assertIn("Fichas de <strong>12 cidades</strong>", topo)
         self.assertIn("Siconfi", self.ler("sobre/index.html"))
