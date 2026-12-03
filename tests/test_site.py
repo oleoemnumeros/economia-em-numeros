@@ -1663,7 +1663,11 @@ class TestImagemDePrevia(unittest.TestCase):
             self.assertEqual(png.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
             for rel in ("index.html", "inflacao/index.html", "juros/index.html", "sobre/index.html"):
                 h = (tmp / "docs" / rel).read_text(encoding="utf-8")
-                self.assertIn('<meta property="og:image" content="https://economiaemnumeros.com.br/assets/og.png">', h, rel)
+                # abas com "Temas para postar" usam a imagem com os números do dia (post.png); as outras, a imagem padrão
+                aba = rel.split("/")[0]
+                img = (f"https://economiaemnumeros.com.br/{aba}/post.png" if f"/{aba}/" in g.TEMAS_PAGINAS and (tmp / "docs" / aba / "post.png").exists()
+                       else "https://economiaemnumeros.com.br/assets/og.png")
+                self.assertIn(f'<meta property="og:image" content="{img}">', h, rel)
                 self.assertIn('<meta name="twitter:card" content="summary_large_image">', h, rel)
             try:
                 from PIL import Image
@@ -1830,3 +1834,16 @@ class TestFpm(unittest.TestCase):
     def test_sem_dados_sem_paginas(self):
         caminhos = g.gerar(self.dados, self.d / "sem", mun_path=self.munp, transf_path=self.d / "nao-existe")
         self.assertNotIn("/fpm/", caminhos)
+
+
+class TestTemasParaPostar(unittest.TestCase):
+    def test_abas_tem_a_caixa_com_post_do_x_e_legenda(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            g.gerar(gravar(tmp / "d.json"), tmp / "docs")
+            h = (tmp / "docs" / "inflacao" / "index.html").read_text(encoding="utf-8")
+            self.assertIn("Temas para postar", h)
+            self.assertIn('id="post-x"', h)
+            self.assertIn('id="post-ig"', h)
+            self.assertNotIn("#", h[h.index('id="post-x"'):h.index("</textarea>", h.index('id="post-x"'))])  # sem hashtags no X
+            self.assertNotIn("Temas para postar", (tmp / "docs" / "sobre" / "index.html").read_text(encoding="utf-8"))

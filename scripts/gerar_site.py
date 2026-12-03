@@ -17,6 +17,7 @@ import shutil
 import statistics
 import sys
 import unicodedata
+from urllib.parse import quote as urllib_quote
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -36,6 +37,7 @@ FAMILIA = [
     ("Voo em Números", "Pontualidade aérea", "https://vooemnumeros.com.br/", "#4FB8EE"),
     ("Economia em Números", "Macroeconomia", "https://economiaemnumeros.com.br/", "var(--eco)"),
     ("Imóveis em Números", "Preço real dos imóveis", "https://imoveisemnumeros.com.br/", "#7A52C7"),
+    ("Investimento em Números", "Ações e dividendos", "https://investimentoemnumeros.com.br/", "#3FB37F"),
 ]
 # Ordem de leitura do analista (menu, rodapé, início, /dados/ e fontes seguem a mesma lógica):
 # atividade → trabalho e renda → preços → juros → crédito → câmbio → setor externo → fiscal.
@@ -1075,7 +1077,7 @@ FONTE_CITAR = [("/salarios/", "Ministério do Trabalho e Emprego, Novo Caged"), 
                ("/juros-dos-bancos/", "Banco Central do Brasil"), ("/juros/", "Banco Central do Brasil"), ("/cambio/", "Banco Central do Brasil"),
                ("/credito/", "Banco Central do Brasil"), ("/setor-externo/", "Banco Central do Brasil"), ("/inflacao/", "IBGE (IPCA)"),
                ("/calculadora/", "IBGE, FGV e Banco Central"), ("/atividade/", "IBGE e Banco Central"), ("/industria-e-varejo/", "IBGE"),
-               ("/contas-publicas/", "Banco Central e Tesouro Nacional")]
+               ("/contas-publicas/", "Banco Central e Tesouro Nacional"), ("/fpm/", "Tesouro Nacional"), ("/paises/", "Banco Mundial")]
 
 
 def pagina(B: Base, caminho, titulo, descricao, corpo, ativo="", migalhas=None, noindex=False, continuar=None, imagem=None) -> str:
@@ -4535,7 +4537,7 @@ def resumos_home(B: Base) -> str:
     return f'<div class="cols">{"".join(cards)}</div>' if cards else ""
 
 
-LLMS_TXT = '# Economia em Números\n\n> Indicadores da economia brasileira (juros, inflação, emprego, atividade, câmbio, contas públicas, crédito) e dados por município, como Bolsa Família e PIB, em páginas simples e atualizadas a partir de fontes oficiais.\n\nCada indicador tem página própria com valor mais recente, variação, série histórica e link para a fonte oficial. As páginas de município juntam população, PIB, contas da prefeitura, emprego formal e Bolsa Família.\n\n## Principais páginas\n- [Resumo](__BASE__/resumo/): os principais números da economia hoje\n- [Juros e Selic](__BASE__/juros/): meta da Selic, decisões e atas do Copom, expectativas do Boletim Focus\n- [Histórico do Boletim Focus](__BASE__/juros/focus/): como as projeções do mercado para IPCA, Selic, PIB e dólar mudaram semana a semana\n- [Inflação](__BASE__/inflacao/): IPCA do Brasil, por região e por grupo e item\n- [Emprego](__BASE__/emprego/): desocupação (PNAD) e vagas formais (Novo Caged)\n- [Cidades que mais criaram empregos](__BASE__/emprego/cidades/): saldo de vagas com carteira em 12 meses em cada município, por estado e setor (Novo Caged)\n- [Salário por profissão](__BASE__/salarios/): salário de contratação de cada profissão no Brasil, por estado e cidade (Novo Caged)\n- [Atividade](__BASE__/atividade/): PIB e IBC-Br\n- [Indústria e varejo](__BASE__/industria-e-varejo/): produção industrial e vendas no varejo\n- [Câmbio](__BASE__/cambio/): dólar\n- [Crédito](__BASE__/credito/): crédito e inadimplência das famílias\n- [Contas públicas](__BASE__/contas-publicas/)\n- [Setor externo](__BASE__/setor-externo/)\n- [Bolsa Família por município](__BASE__/bolsa-familia/): famílias e valor pago em cada município\n- [Municípios](__BASE__/municipios/): PIB, população, contas e dívida das prefeituras\n- [Calculadora](__BASE__/calculadora/): correção de valores por indicadores\n- [Reajuste de aluguel](__BASE__/calculadora/reajuste-de-aluguel/): IGP-M, IPCA, INPC e IGP-DI acumulados em 12 meses para cada mês de aniversário do contrato\n- [Dados abertos](__BASE__/dados/): tabelas para baixar\n- [Como funciona](__BASE__/sobre/): fonte de cada série\n\n## Fontes\n- IBGE (SIDRA), Banco Central (SGS, Focus, Copom), Ministério do Trabalho e Emprego (Novo Caged), MDS e CGU (Bolsa Família) e Tesouro Nacional (Siconfi).\n- A lista completa de séries e tabelas está em __BASE__/sobre/.\n\n## Como citar\n- Cite o nome do portal e o link da página usada. Os dados são públicos e os links levam à fonte oficial.\n- Cada página mostra o período dos dados. Informe o período ao usar um número.\n- O portal é independente e não tem ligação com governo, empresas ou instituições financeiras.\n\n## Família em Números\nPortais independentes de dados públicos do Brasil: Óleo em Números (https://oleoemnumeros.com.br), Comex em Números (https://comexemnumeros.com.br), Voo em Números (https://vooemnumeros.com.br), Economia em Números (https://economiaemnumeros.com.br) e Imóveis em Números (https://imoveisemnumeros.com.br).\n\n## Contato\n- Erros, sugestões e pedidos de dados: __BASE__/contato/\n'
+LLMS_TXT = '# Economia em Números\n\n> Indicadores da economia brasileira (juros, inflação, emprego, atividade, câmbio, contas públicas, crédito) e dados por município, como Bolsa Família e PIB, em páginas simples e atualizadas a partir de fontes oficiais.\n\nCada indicador tem página própria com valor mais recente, variação, série histórica e link para a fonte oficial. As páginas de município juntam população, PIB, contas da prefeitura, emprego formal e Bolsa Família.\n\n## Principais páginas\n- [Resumo](__BASE__/resumo/): os principais números da economia hoje\n- [Juros e Selic](__BASE__/juros/): meta da Selic, decisões e atas do Copom, expectativas do Boletim Focus\n- [Histórico do Boletim Focus](__BASE__/juros/focus/): como as projeções do mercado para IPCA, Selic, PIB e dólar mudaram semana a semana\n- [Inflação](__BASE__/inflacao/): IPCA do Brasil, por região e por grupo e item\n- [Emprego](__BASE__/emprego/): desocupação (PNAD) e vagas formais (Novo Caged)\n- [Cidades que mais criaram empregos](__BASE__/emprego/cidades/): saldo de vagas com carteira em 12 meses em cada município, por estado e setor (Novo Caged)\n- [Salário por profissão](__BASE__/salarios/): salário de contratação de cada profissão no Brasil, por estado e cidade (Novo Caged)\n- [Atividade](__BASE__/atividade/): PIB e IBC-Br\n- [Indústria e varejo](__BASE__/industria-e-varejo/): produção industrial e vendas no varejo\n- [Câmbio](__BASE__/cambio/): dólar\n- [Crédito](__BASE__/credito/): crédito e inadimplência das famílias\n- [Contas públicas](__BASE__/contas-publicas/)\n- [Setor externo](__BASE__/setor-externo/)\n- [Bolsa Família por município](__BASE__/bolsa-familia/): famílias e valor pago em cada município\n- [Municípios](__BASE__/municipios/): PIB, população, contas e dívida das prefeituras\n- [Calculadora](__BASE__/calculadora/): correção de valores por indicadores\n- [Reajuste de aluguel](__BASE__/calculadora/reajuste-de-aluguel/): IGP-M, IPCA, INPC e IGP-DI acumulados em 12 meses para cada mês de aniversário do contrato\n- [Dados abertos](__BASE__/dados/): tabelas para baixar\n- [Como funciona](__BASE__/sobre/): fonte de cada série\n\n## Fontes\n- IBGE (SIDRA), Banco Central (SGS, Focus, Copom), Ministério do Trabalho e Emprego (Novo Caged), MDS e CGU (Bolsa Família) e Tesouro Nacional (Siconfi).\n- A lista completa de séries e tabelas está em __BASE__/sobre/.\n\n## Como citar\n- Cite o nome do portal e o link da página usada. Os dados são públicos e os links levam à fonte oficial.\n- Cada página mostra o período dos dados. Informe o período ao usar um número.\n- O portal é independente e não tem ligação com governo, empresas ou instituições financeiras.\n\n## Família em Números\nPortais independentes de dados públicos do Brasil: Óleo em Números (https://oleoemnumeros.com.br), Comex em Números (https://comexemnumeros.com.br), Voo em Números (https://vooemnumeros.com.br), Economia em Números (https://economiaemnumeros.com.br), Imóveis em Números (https://imoveisemnumeros.com.br) e Investimento em Números (https://investimentoemnumeros.com.br).\n\n## Contato\n- Erros, sugestões e pedidos de dados: __BASE__/contato/\n'
 
 
 # ---------------------------------------------------------------- Juros dos bancos (Banco Central, taxaJuros v2)
@@ -5327,6 +5329,8 @@ def gerar(dados_path: Path, saida: Path, calendario_path: Path = RAIZ / "data" /
                     shutil.copy(ig, saida / resumo_url(s).strip("/") / "card-instagram.png")
     paginas.append(("/dados/", pg_dados(B)))  # por último: lista os CSV de todos os gráficos já montados
     for caminho, conteudo in paginas:
+        if caminho in TEMAS_PAGINAS:
+            conteudo = temas_postar(B, saida, caminho, conteudo)
         escrever(saida, caminho, conteudo)
     for slug, c in B.csvs.items():
         (saida / "dados").mkdir(exist_ok=True)
@@ -5374,6 +5378,173 @@ def busca_geral(B: Base, paginas: list) -> str:
         for m in sorted(B.bf["mun"].values(), key=lambda m: -(m.get("fam") or m.get("pop") or 0)):
             itens.append([f'Bolsa Família em {m["nome"]} ({m["sigla"]})', f"/bolsa-familia/{m['uf_slug']}/{m['slug']}/", "Bolsa Família"])
     return json.dumps(itens, ensure_ascii=False, separators=(",", ":"))
+
+
+# ---------------------------------------------------------------- Temas para postar (X, Instagram, LinkedIn)
+# Em cada aba, uma caixa recolhida com posts prontos, feitos a partir dos números da própria página (abertura e quadros).
+# Como sai da página já gerada, muda sozinha a cada atualização de dados, junto com a imagem (post.png e post-instagram.png).
+TEMAS_PAGINAS = ("/inflacao/", "/juros/", "/cambio/", "/emprego/", "/salarios/", "/credito/", "/atividade/", "/industria-e-varejo/",
+                 "/setor-externo/", "/contas-publicas/", "/bolsa-familia/", "/municipios/", "/fpm/", "/paises/", "/juros-dos-bancos/")
+_RE_FRASE = re.compile(r"(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9])")
+
+
+def _txt(h: str) -> str:
+    """HTML -> texto corrido."""
+    t = html.unescape(re.sub(r"<[^>]+>", "", h))
+    t = re.sub(r"\s+", " ", t).strip()
+    return t.replace(" %", "%")
+
+
+def _tiles_da_pagina(pg: str) -> tuple[list, str | None]:
+    """Quadros (rótulo, valor, observação) e o trecho HTML da faixa de quadros."""
+    m = re.search(r'<div class="tiles">(?:\s*<(div|a) class="tile[^"]*"[^>]*>.*?</\1>)*\s*</div>', pg, re.S)
+    if not m:
+        return [], None
+    itens = []
+    for t in re.finditer(r'<(?:div|a) class="tile[^"]*"[^>]*><span class="lbl">(.*?)</span><span class="val">(.*?)</span>(.*?)</(?:div|a)>', m.group(0), re.S):
+        rot, val, extra = _txt(t.group(1)), _txt(t.group(2)), _txt(t.group(3)).lstrip("●▲▼ ").strip()
+        if rot and val and val != "–":
+            itens.append((rot, val, extra))
+    return itens, m.group(0)
+
+
+def _x(texto: str, url: str) -> str:
+    """Post do X: frase + link, dentro de 280 caracteres (link conta 23). Sem hashtags."""
+    corpo = texto if len(texto) <= LIMITE_X - PESO_LINK_X - 2 else texto[:LIMITE_X - PESO_LINK_X - 3].rsplit(" ", 1)[0] + "…"
+    return f"{corpo}\n\n{url}"
+
+
+_RE_META = re.compile(r"página|\bVeja\b|\bBusque\b|Aqui estão|\bAqui\b", re.I)
+
+
+def _lista_pt(xs: list[str]) -> str:
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " e " + xs[-1]
+
+
+def temas_extra(B: Base, caminho: str) -> tuple[list[str], list]:
+    """Temas a mais (frases) e números para a imagem, tirados dos dados de cada aba. Falhou, fica sem: a abertura basta."""
+    frases, nums = [], []
+    try:
+        if caminho == "/inflacao/":
+            c = B.comp
+            if c and c.get("subs"):
+                mes = mes_nome(c["mes"]).split(" de ")[0]
+                sobe = [x for x in sorted(c["subs"], key=lambda x: -(x["imp"] or 0)) if (x["imp"] or 0) > 0][:3]
+                cai = [x for x in sorted(c["subs"], key=lambda x: (x["imp"] or 0)) if (x["imp"] or 0) < 0][:3]
+                if sobe:
+                    frases.append(f"O que mais pesou na inflação de {mes}: " + _lista_pt([f"{x['nome'].lower()} ({sinal(x['v'], 1)}%)" for x in sobe]) + ".")
+                if cai:
+                    frases.append(f"O que mais aliviou o bolso em {mes}: " + _lista_pt([f"{x['nome'].lower()} ({sinal(x['v'], 1)}%)" for x in cai]) + ".")
+            rk = B.ranking()
+            if len(rk) >= 2:
+                k = B.ref_areas
+                frases.append(f"Inflação em 12 meses nas 16 áreas do IBGE: a maior é a de {rk[0]['nome']} ({pct(rk[0]['acum12'][k], 2)}), "
+                              f"e a menor, a de {rk[-1]['nome']} ({pct(rk[-1]['acum12'][k], 2)}).")
+        elif caminho == "/juros/":
+            nums.append(("Meta da Selic", f"{pct(B.selic, 2)} ao ano", f"desde {data_br(B.selic_desde)}", None))
+            p = B.proxima()
+            if p:
+                frases.append(f"Próxima reunião do Copom: {p['ini'].day} e {p['fim'].day} de {MESES[p['fim'].month - 1]}. A Selic está em {pct(B.selic, 2)} ao ano.")
+                nums.append(("Próximo Copom", f"{p['ini'].day} e {p['fim'].day}/{p['fim'].month:02d}", "", None))
+            f = B.focus or {}
+            sel = sorted((i for i in f.get("itens", []) if i["indicador"] == "Selic"), key=lambda i: i["ano"])[:2]
+            if sel:
+                frases.append("O mercado espera a Selic em " + _lista_pt([f"{pct(i['mediana'], 2)} no fim de {i['ano']}" for i in sel])
+                              + " (mediana do Boletim Focus).")
+                for i in sel:
+                    nums.append((f"Selic no fim de {i['ano']} (Focus)", pct(i["mediana"], 2), "", None))
+        elif caminho == "/emprego/":
+            ufs = B.uf_lista()
+            if len(ufs) >= 2:
+                frases.append(f"Desemprego por estado: {ufs[0]['nome']} tem a maior taxa ({pct(ufs[0]['taxa'], 1)}), "
+                              f"e {ufs[-1]['nome']}, a menor ({pct(ufs[-1]['taxa'], 1)}).")
+        elif caminho == "/salarios/":
+            S = B.sal
+            br = S["br"]
+            mais = max(br, key=lambda c: br[c][0])
+            alto = max((c for c in br if br[c][0] >= 200), key=lambda c: br[c][2])
+            frases.append(f"A profissão que mais contratou com carteira assinada em 12 meses foi {sal_min(sal_nome(S, mais))}: "
+                          f"{nf(br[mais][0], 0)} admissões, com salário mediano de R$ {nf(br[mais][2], 0)}.")
+            frases.append(f"O maior salário de contratação (entre profissões com pelo menos 200 admissões) é o de {sal_min(sal_nome(S, alto))}: "
+                          f"R$ {nf(br[alto][2], 0)} de mediana.")
+            nums += [("Mais contratada", sal_nome(S, mais), f"R$ {nf(br[mais][2], 0)} de mediana", None),
+                     ("Maior salário (mediana)", f"R$ {nf(br[alto][2], 0)}", sal_nome(S, alto), None)]
+    except Exception as e:  # um tema a menos não pode derrubar a página
+        print("  aviso: temas extras de", caminho, repr(e)[:150])
+    return frases, nums
+
+
+def temas_postar(B: Base, saida: Path, caminho: str, pg: str) -> str:
+    """Põe na página a caixa "Temas para postar" e gera as imagens. Sem número na abertura, a página fica como está."""
+    h1 = re.search(r"<h1>(.*?)</h1>", pg, re.S)
+    lede = re.search(r'<p class="lede">(.*?)</p>', pg, re.S)
+    if not h1 or not lede:
+        return pg
+    titulo, abertura = _txt(h1.group(1)), _txt(lede.group(1))
+    frases = [f for f in _RE_FRASE.split(abertura) if re.search(r"\d", f) and not _RE_META.search(f)]
+    extra, nums_extra = temas_extra(B, caminho)
+    frases += extra
+    if not frases:
+        return pg
+    tiles, faixa = _tiles_da_pagina(pg)
+    url = BASE + caminho
+    fonte = next((f for pre, f in FONTE_CITAR if caminho.startswith(pre)), "dados oficiais")
+    curto = titulo.split(":")[0].strip()
+    linhas = [f"• {r}: {v}" + (f" ({e})" if e and len(e) < 40 else "") for r, v, e in tiles[:5]]
+    abertura = " ".join([f for f in _RE_FRASE.split(abertura) if not _RE_META.search(f)] + extra)
+    longo = f"{curto}\n\n{abertura}" + ("\n\n" + "\n".join(linhas) if linhas else "") + f"\n\nFonte: {fonte}.\nVeja os dados completos e o histórico: {url}"
+    ig = (f"{curto}\n\n{abertura}" + ("\n\n" + "\n".join(linhas) if linhas else "")
+          + f"\n\nFonte: {fonte}. Dados completos em {DOMINIO}{caminho.rstrip('/')}\n\nLink na bio.")
+    # imagem: título curto, até 4 quadros e a fonte
+    tem_img = False
+    numeros = [(r, v, e if len(e) < 34 else "", None) for r, v, e in tiles[:4]] or nums_extra[:4]
+    if numeros:
+        try:
+            tem_img = gera_card(saida / caminho.strip("/") / "post.png", "Economia em Números", PORTAIS["economia"][2], curto,
+                                numeros, None, None,
+                                f"Fonte: {fonte} · {DOMINIO}{caminho}")
+        except Exception as e:  # imagem é um extra: sem ela, os textos continuam
+            print("  aviso: imagem do post de", caminho, repr(e)[:120])
+    estilo = "width:100%;font:inherit;font-size:.9rem;padding:10px;border-radius:8px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit"
+    nome = "economia-em-numeros-" + (caminho.strip("/").replace("/", "-") or "inicio")
+
+    def area(i, txt, rows):
+        return f'<textarea id="{i}" class="fam-post" readonly rows="{rows}" style="{estilo}">{esc(txt)}</textarea>'
+
+    def copiar(i, rot):
+        return f'<button type="button" class="fam-btn" data-copiar="{i}"><span>{rot}</span></button>'
+
+    img = ""
+    if tem_img:
+        img = (f'<h3>Imagem</h3><img src="post.png" alt="{esc(curto)}: números atuais" width="1200" height="630" loading="lazy" '
+               'style="display:block;width:100%;height:auto;border-radius:8px;border:1px solid rgba(128,128,128,.3)">'
+               f'<div style="margin-top:8px"><a class="fam-btn" href="post.png" download="{nome}.png" style="text-decoration:none"><span>Baixar imagem (X e LinkedIn)</span></a> '
+               f'<a class="fam-btn" href="post-instagram.png" download="{nome}-instagram.png" style="text-decoration:none"><span>Baixar imagem do Instagram</span></a></div>')
+    temas = []
+    for k, f in enumerate(frases[:6], 1):
+        i = "post-x" if k == 1 else f"post-x-{k}"
+        tx = _x(f, url)
+        pub = "" if k == 1 else (f' <a class="fam-btn" href="https://x.com/intent/tweet?text={html.escape(urllib_quote(tx))}" target="_blank" rel="noopener" '
+                                 'style="text-decoration:none"><span>Publicar no X</span></a>')
+        temas.append(f'<h3>Tema {k} · X</h3>{area(i, tx, 4)}<div style="margin-top:6px">{copiar(i, "Copiar texto")}{pub} '
+                     '<span class="small" data-copiar-msg aria-live="polite"></span></div>')
+    caixa = card('<details class="compartilhe temas-postar"><summary><h2>Temas para postar</h2></summary>'
+                 '<p class="small">Textos prontos com os números desta página, refeitos a cada atualização dos dados. '
+                 'Um tema por frase para o X; o post completo serve para o LinkedIn, o Instagram, o WhatsApp e o e-mail.</p>'
+                 + img + "".join(temas)
+                 + f'<h3>LinkedIn (post completo)</h3>{area("post", longo, 12)}<div style="margin-top:6px">{copiar("post", "Copiar texto do LinkedIn")} '
+                   '<span class="small" data-copiar-msg aria-live="polite"></span></div>'
+                 + f'<h3>Instagram (legenda)</h3>{area("post-ig", ig, 10)}<div style="margin-top:6px">'
+                   + (f'<button type="button" class="fam-btn" hidden data-compartilhar-ig="post-instagram.png" data-nome="{nome}-instagram.png"><span>Compartilhar no Instagram</span></button> ' if tem_img else "")
+                   + copiar("post-ig", "Copiar legenda") + ' <span class="small" data-copiar-msg aria-live="polite"></span></div>'
+                 + '</details>')
+    if faixa:
+        pg = pg.replace(faixa, faixa + caixa, 1)
+    else:
+        pg = pg.replace("</main>", caixa + "</main>", 1)
+    if tem_img:  # a prévia do link passa a ser a imagem com os números do dia
+        pg = re.sub(r'(<meta property="og:image" content=")[^"]*(")', lambda m: m.group(1) + url + "post.png" + m.group(2), pg, count=1)
+    return pg
 
 
 def main():
