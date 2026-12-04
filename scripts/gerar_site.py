@@ -2709,6 +2709,146 @@ def bf_comparacao(B: Base, m: dict) -> str:
     return tabela(["Indicador", esc(m["nome"]), esc(m["sigla"]), "Brasil"], linhas, ["l", "r", "r", "r"])
 
 
+# ---------------------------------------------------------------- Calendário de pagamento do Bolsa Família
+# Regra do MDS: pagamento nos últimos 10 dias úteis do mês, escalonado pelo último dígito do NIS (1 no primeiro dia, 0 no último);
+# em dezembro, antecipado para terminar até o dia 23. Feriados nacionais, segunda e terça de Carnaval e Corpus Christi não contam.
+# A regra reproduz o calendário oficial de 2026 mês a mês (conferido em 04/12/2026); serve de previsão enquanto o ano não é publicado.
+# Quando o MDS divulgar um ano (costuma sair no fim de dezembro), copiar as datas para BF_OFICIAL.
+BF_CAL_URL = "/bolsa-familia/calendario/"
+BF_ORDEM_NIS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 0)
+BF_OFICIAL = {  # ano -> mês -> dias para NIS 1, 2, ..., 9, 0 (Portaria MDS nº 954/2023; calendário 2026 divulgado em 23/12/2025)
+    2026: {1: [19, 20, 21, 22, 23, 26, 27, 28, 29, 30], 2: [12, 13, 18, 19, 20, 23, 24, 25, 26, 27], 3: [18, 19, 20, 23, 24, 25, 26, 27, 30, 31],
+           4: [16, 17, 20, 22, 23, 24, 27, 28, 29, 30], 5: [18, 19, 20, 21, 22, 25, 26, 27, 28, 29], 6: [17, 18, 19, 22, 23, 24, 25, 26, 29, 30],
+           7: [20, 21, 22, 23, 24, 27, 28, 29, 30, 31], 8: [18, 19, 20, 21, 24, 25, 26, 27, 28, 31], 9: [17, 18, 21, 22, 23, 24, 25, 28, 29, 30],
+           # outubro a dezembro: calendário extraordinário (Portaria MDS nº 1.221, de 16/10/2026, por causa do El Niño): NIS 1 no 1º dia,
+           # NIS 2 no 2º e todos os demais no 3º. Vigência de três meses, prorrogável por igual período.
+           10: [19, 20] + [21] * 8, 11: [16, 17] + [18] * 8, 12: [10, 11] + [14] * 8},
+}
+BF_EXTRA = {(2026, 10), (2026, 11), (2026, 12)}
+BF_FONTES = [("MDS: Informe Bolsa Família nº 133 (calendário extraordinário de out. a dez. de 2026)",
+              "https://www.gov.br/mds/pt-br/acoes-e-programas/bolsa-familia/informes/informe-bolsa-familia-133"),
+             ("MDS: Informe Bolsa Família nº 104 (calendário de 2026)",
+              "https://www.gov.br/mds/pt-br/acoes-e-programas/bolsa-familia/informes/informe-bolsa-familia-104")]
+_DIAS_SEM = ("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
+
+
+def _pascoa(a: int) -> dt.date:
+    g, c = a % 19, a // 100
+    h = (c - c // 4 - (8 * c + 13) // 25 + 19 * g + 15) % 30
+    i = h - (h // 28) * (1 - (h // 28) * (29 // (h + 1)) * ((21 - g) // 11))
+    j = (a + a // 4 + i + 2 - c + c // 4) % 7
+    m = 3 + (i - j + 40) // 44
+    return dt.date(a, m, i - j + 28 - 31 * (m // 4))
+
+
+def _sem_pagamento(a: int) -> set:
+    p = _pascoa(a)
+    fixos = {dt.date(a, m, d) for m, d in ((1, 1), (4, 21), (5, 1), (9, 7), (10, 12), (11, 2), (11, 15), (11, 20), (12, 25))}
+    return fixos | {p - dt.timedelta(48), p - dt.timedelta(47), p - dt.timedelta(2), p + dt.timedelta(60)}
+
+
+def bf_previsao(a: int, m: int) -> list:
+    fora = _sem_pagamento(a)
+    d, uteis = dt.date(a, m, 1), []
+    while d.month == m:
+        if d.weekday() < 5 and d not in fora and not (m == 12 and d.day > 23):
+            uteis.append(d.day)
+        d += dt.timedelta(1)
+    return uteis[-10:]
+
+
+def bf_cal(a: int) -> tuple[dict, bool]:
+    """Datas do ano (mês -> 10 dias, na ordem NIS 1..0) e se são oficiais."""
+    if a in BF_OFICIAL:
+        return BF_OFICIAL[a], True
+    return {m: bf_previsao(a, m) for m in range(1, 13)}, False
+
+
+def _data_curta(a, m, d) -> str:
+    return f"{d:02d}/{m:02d} ({_DIAS_SEM[dt.date(a, m, d).weekday()]})"
+
+
+def bf_proximo(hoje: dt.date) -> tuple[int, int]:
+    """Mês cujo pagamento ainda não terminou (ou o seguinte)."""
+    a, m = hoje.year, hoje.month
+    for _ in range(3):
+        cal, _of = bf_cal(a)
+        if max(cal[m]) >= hoje.day or (a, m) > (hoje.year, hoje.month):
+            return a, m
+        a, m = (a + 1, 1) if m == 12 else (a, m + 1)
+    return a, m
+
+
+def _bf_tabela_mes(a: int, m: int) -> str:
+    cal, of = bf_cal(a)
+    dias = cal[m]
+    grupos = {}  # data -> finais (no calendário extraordinário vários finais recebem no mesmo dia)
+    for nis, d in zip(BF_ORDEM_NIS, dias):
+        grupos.setdefault(d, []).append(str(nis))
+    linhas = [[(", ".join(f[:-1]) + " e " + f[-1]) if len(f) > 1 else f[0], f"<b>{_data_curta(a, m, d)}</b>"] for d, f in grupos.items()]
+    return tabela(["Final do NIS", "Data do pagamento"], linhas, ["l", "l"])
+
+
+def _bf_tabela_ano(a: int) -> str:
+    cal, of = bf_cal(a)
+    linhas = []
+    for m in range(1, 13):
+        ds = cal[m]
+        nome = MESES[m - 1].capitalize() + (" *" if (a, m) in BF_EXTRA else "")
+        linhas.append([nome] + [str(d) for d in ds])
+    return tabela(["Mês"] + [f"NIS {n}" for n in BF_ORDEM_NIS], linhas, ["l"] + ["r"] * 10)
+
+
+def pg_bf_cal(B: Base) -> str:
+    a, m = bf_proximo(B.hoje)
+    cal, of = bf_cal(a)
+    dias = cal[m]
+    mes_txt = f"{MESES[m - 1]} de {a}"
+    if (a, m) in BF_EXTRA:
+        resumo = (f"O Bolsa Família de {mes_txt} será pago em <strong>três datas</strong>: NIS final 1 em <strong>{_data_curta(a, m, dias[0])}</strong>, "
+                  f"final 2 em <strong>{_data_curta(a, m, dias[1])}</strong> e todos os demais finais em <strong>{_data_curta(a, m, dias[2])}</strong>.")
+    else:
+        resumo = (f"O Bolsa Família de {mes_txt} {'será' if of else 'deve ser'} pago de <strong>{_data_curta(a, m, dias[0])}</strong> (NIS final 1) "
+                  f"a <strong>{_data_curta(a, m, dias[-1])}</strong> (NIS final 0), um dia para cada final do NIS.")
+    prox_ano = a + 1 if m >= 11 else a
+    cal2, of2 = bf_cal(prox_ano)
+    hero = card('<span class="eyebrow">Bolsa Família · calendário</span><h1>Calendário do Bolsa Família: quando cai o pagamento pelo final do NIS</h1>'
+                f'<p class="lede">{resumo} A data depende do último número do NIS do responsável familiar, impresso no cartão do programa.</p>'
+                + ('' if of else '<p class="small">Datas previstas pela regra do MDS; o calendário oficial deste mês ainda não foi divulgado.</p>'))
+    agora = card(cab(f"{MESES[m - 1].capitalize()} de {a}", f'<span class="src">{"oficial" if of else "previsão"}</span>') + _bf_tabela_mes(a, m)
+                 + ('<p class="small">Calendário extraordinário de outubro a dezembro de 2026 (Portaria MDS nº 1.221/2026): o pagamento foi concentrado '
+                    'em três dias por causa dos riscos do El Niño. Famílias de municípios em situação de emergência ou calamidade reconhecida '
+                    'recebem todas no primeiro dia.</p>' if (a, m) in BF_EXTRA else
+                    '<p class="small">Famílias de municípios em situação de emergência ou calamidade pública reconhecida costumam receber todas no primeiro dia do calendário.</p>'))
+    anos = []
+    for ano in sorted({a, prox_ano}):
+        c_, o_ = bf_cal(ano)
+        nota = ("Calendário oficial divulgado pelo MDS." if o_ else
+                f"<b>Previsão.</b> O MDS ainda não divulgou o calendário de {ano} (o de cada ano costuma sair no fim de dezembro). "
+                "As datas seguem a regra usada nos anos anteriores: os últimos 10 dias úteis de cada mês, e em dezembro até o dia 23. "
+                "Essa regra reproduz todas as datas oficiais de 2026. O calendário extraordinário de três dias pode ser prorrogado, o que mudaria os primeiros meses.")
+        if any((ano, mm) in BF_EXTRA for mm in range(1, 13)):
+            nota += " * Outubro a dezembro de 2026: calendário extraordinário em três dias (NIS 1, NIS 2 e todos os demais)."
+        anos.append(card(cab(f"Calendário {ano}" + ("" if o_ else " (previsão)"), '<span class="src">dia do mês para cada final do NIS</span>')
+                         + _bf_tabela_ano(ano) + f'<p class="small">{nota}</p>'))
+    duvidas = card('<h2>Perguntas frequentes</h2>'
+                   '<h3>Como saber o final do meu NIS?</h3><p>É o último número antes do traço, no cartão do Bolsa Família. Também aparece nos aplicativos Bolsa Família e Caixa Tem.</p>'
+                   '<h3>Perdi o dia do pagamento. E agora?</h3><p>Não perde o benefício: o valor continua disponível depois da data e pode ser sacado ou usado mais tarde. O saldo e o prazo aparecem nos aplicativos.</p>'
+                   '<h3>Onde tirar dúvidas?</h3><p>No Disque Social 121 (MDS) e no atendimento da Caixa, 111. Os aplicativos Bolsa Família e Caixa Tem mostram a data e o valor de cada família.</p>'
+                   f'<h3>Quantas famílias recebem na minha cidade?</h3><p><a href="/bolsa-familia/">Busque o seu município</a>: famílias, valor repassado e benefício médio, mês a mês.</p>')
+    fontes = card('<h2>Fontes</h2><ul>' + "".join(f'<li><a href="{u}" rel="noopener" target="_blank">{esc(t)}</a></li>' for t, u in BF_FONTES)
+                  + '</ul><p class="small">Este site não tem ligação com o governo. As datas oficiais valem sempre: confira no aplicativo do Bolsa Família.</p>')
+    tit = f"Calendário do Bolsa Família {a}" + (f" e {prox_ano}" if prox_ano != a else "") + ": datas de pagamento por final do NIS"
+    if (a, m) in BF_EXTRA:
+        desc = (f"Bolsa Família de {mes_txt}: NIS final 1 em {dias[0]:02d}/{m:02d}, final 2 em {dias[1]:02d}/{m:02d} e demais finais em {dias[2]:02d}/{m:02d}. "
+                f"Calendário completo de {a}" + (f" e previsão de {prox_ano}." if not of2 and prox_ano != a else "."))
+    else:
+        desc = (f"Bolsa Família de {mes_txt}: de {dias[0]:02d}/{m:02d} (NIS 1) a {dias[-1]:02d}/{m:02d} (NIS 0). Calendário completo de {a}"
+                + (f" e previsão de {prox_ano}." if not of2 and prox_ano != a else "."))
+    corpo = hero + agora + "".join(anos) + colunas([duvidas, fontes])
+    return pagina(B, BF_CAL_URL, tit, desc, corpo, "/bolsa-familia/", [("/bolsa-familia/", "Bolsa Família"), (None, "Calendário")])
+
+
 def pg_bf(B: Base) -> str:
     x = B.bf
     ult, br, u = x["ult"], x["br"], x["br"]["u"]
@@ -2770,7 +2910,10 @@ def pg_bf(B: Base) -> str:
                 '<span class="src">Entre os municípios com 20 mil habitantes ou mais, os 15 com ' + ("maior parcela da população atendida" if x["tem_p"] else "mais famílias atendidas para cada mil habitantes")
                 + f'. Fonte: {esc(x["fonte_curta"])}; população estimada pelo IBGE.</span>')
     texto = card(bf_texto(B) + f'<p class="small">População estimada pelo IBGE para {esc(x["pop_ano"])}. Todos os números por município e mês estão em <a href="/dados/bolsa-familia-municipios.csv" download>um arquivo CSV</a>.</p>')
-    corpo = f'{hero}<div class="tiles">{"".join(tiles)}</div>{bf_busca_html(B)}{colunas([fam, val, med, top])}{tab_uf}{colunas([top2, texto])}'
+    pa, pm = bf_proximo(B.hoje)
+    atalho = (f'<p class="destaque-link"><a class="ir" href="{BF_CAL_URL}">Quando cai o Bolsa Família de {MESES[pm - 1]}? '
+              f'Veja o calendário pelo final do NIS →</a></p>')
+    corpo = f'{hero}{atalho}<div class="tiles">{"".join(tiles)}</div>{bf_busca_html(B)}{colunas([fam, val, med, top])}{tab_uf}{colunas([top2, texto])}'
     return pagina(B, "/bolsa-familia/", f"Bolsa Família por município: {milh(u['f'] / 1e6)} de famílias em {mes_nome(ult)}",
                   f"{milh(u['f'] / 1e6)} de famílias receberam o Bolsa Família em {mes_nome(ult)}, com repasse de {brl_abrev(u['v'])}. Busque o seu município e veja famílias, valor repassado e benefício médio, com dados {x['dados_de']}.",
                   corpo, "/bolsa-familia/", [(None, "Bolsa Família")])
@@ -2825,7 +2968,9 @@ def pg_bf_mun(B: Base, m: dict) -> str:
         lede += f' Há 12 meses eram {nf(u["f12"], 0)} famílias ({sinal(u["var12"], 1)}%).'
     if m.get("pos_cob"):
         lede += f' Em proporção da população, {esc(m["nome"])} ocupa a {m["pos_cob"]}ª posição entre os {m["n_cob"]} municípios {uf_de(m["uf2"], esc(uf["nome"]))}.'
-    hero = card(f'<span class="eyebrow">Bolsa Família · {esc(uf["nome"])}</span><h1>Bolsa Família em {esc(nome)}</h1><p class="lede">{lede}</p>')
+    _pa, _pm = bf_proximo(B.hoje)
+    hero = card(f'<span class="eyebrow">Bolsa Família · {esc(uf["nome"])}</span><h1>Bolsa Família em {esc(nome)}</h1><p class="lede">{lede}</p>'
+                f'<p class="small"><a href="{BF_CAL_URL}">Quando cai o pagamento de {MESES[_pm - 1]}? Veja o calendário pelo final do NIS →</a></p>')
     tiles = [tile(f"Famílias · {mes_curtinho(ult)}", nf(u["f"], 0), "", chg(u["var12"], 1, "%", " em 12 meses") if u["var12"] is not None else "", "a"),
              (tile("Pessoas no programa", nf(u["p"], 0), "", f'<span class="chg flat">● {nf(u["cob"], 1)}% da população</span>' if u["cob"] is not None else "", "g") if x["tem_p"]
               else tile("Famílias por mil habitantes", nf(u["fmil"], 1) if u["fmil"] is not None else "–", "famílias para cada mil pessoas", "", "g")),
@@ -5444,6 +5589,7 @@ def gerar(dados_path: Path, saida: Path, calendario_path: Path = RAIZ / "data" /
     extras = []   # páginas escritas na hora (são milhares: não vale guardar todas na memória)
     if B.tem_bf:
         paginas.append(("/bolsa-familia/", pg_bf(B)))
+        paginas.append((BF_CAL_URL, pg_bf_cal(B)))
         for a in sorted(B.bf["uf"].values(), key=lambda a: a["nome"]):
             paginas.append((f"/bolsa-familia/{a['slug']}/", pg_bf_uf(B, a)))
         for m in sorted(B.bf["mun"].values(), key=lambda m: (m["uf_slug"], m["slug"])):
@@ -5559,6 +5705,7 @@ SUMARIO = [
     ("Na sua cidade", "Dados de cada município, com busca pelo nome", [
         ("/municipios/", "Sua cidade: PIB e contas", "População, PIB, de onde vem e para onde vai o dinheiro da prefeitura e quanto ela deve.", "todo ano"),
         ("/bolsa-familia/", "Bolsa Família por cidade", "Quantas famílias recebem e quanto foi pago em cada município e estado.", "todo mês"),
+        ("/bolsa-familia/calendario/", "Calendário do Bolsa Família", "Quando cai o pagamento de cada mês pelo final do NIS, com o calendário do ano e a previsão do próximo.", "quando o governo divulga"),
         ("/fpm/", "FPM por município", "Quanto cada prefeitura recebe do Fundo de Participação dos Municípios, a cada repasse.", "a cada 10 dias"),
         ("/emprego/cidades/", "Empregos por cidade", "Quantas vagas com carteira cada município criou ou fechou em 12 meses, e em quais setores.", "todo mês"),
     ]),
@@ -5609,7 +5756,7 @@ def pg_sumario(B: Base, existentes: set) -> str:
 # Em cada aba, uma caixa recolhida com posts prontos, feitos a partir dos números da própria página (abertura e quadros).
 # Como sai da página já gerada, muda sozinha a cada atualização de dados, junto com a imagem (post.png e post-instagram.png).
 TEMAS_PAGINAS = ("/inflacao/", "/juros/", "/cambio/", "/emprego/", "/salarios/", "/credito/", "/atividade/", "/industria-e-varejo/",
-                 "/setor-externo/", "/contas-publicas/", "/bolsa-familia/", "/municipios/", "/fpm/", "/paises/", "/juros-dos-bancos/")
+                 "/setor-externo/", "/contas-publicas/", "/bolsa-familia/", "/bolsa-familia/calendario/", "/municipios/", "/fpm/", "/paises/", "/juros-dos-bancos/")
 _RE_FRASE = re.compile(r"(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9])")
 
 

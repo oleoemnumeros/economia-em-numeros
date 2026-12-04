@@ -1848,3 +1848,14 @@ class TestTemasParaPostar(unittest.TestCase):
             self.assertIn('id="post-ig"', h)
             self.assertNotIn("#", h[h.index('id="post-x"'):h.index("</textarea>", h.index('id="post-x"'))])  # sem hashtags no X
             self.assertNotIn("Temas para postar", (tmp / "docs" / "sobre" / "index.html").read_text(encoding="utf-8"))
+
+
+class TestCalendarioBolsaFamilia(unittest.TestCase):
+    def test_regra_reproduz_o_calendario_oficial_de_2026(self):
+        for m in range(1, 10):  # outubro a dezembro de 2026 tiveram calendário extraordinário
+            self.assertEqual(g.bf_previsao(2026, m), g.BF_OFICIAL[2026][m], m)
+
+    def test_proximo_pagamento_vira_o_mes_depois_do_ultimo_dia(self):
+        import datetime as dt
+        self.assertEqual(g.bf_proximo(dt.date(2026, 12, 4)), (2026, 12))
+        self.assertEqual(g.bf_proximo(dt.date(2026, 12, 15)), (2027, 1))
