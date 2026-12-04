@@ -37,7 +37,7 @@ FAMILIA = [
     ("Voo em Números", "Pontualidade aérea", "https://vooemnumeros.com.br/", "#4FB8EE"),
     ("Economia em Números", "Macroeconomia", "https://economiaemnumeros.com.br/", "var(--eco)"),
     ("Imóveis em Números", "Preço real dos imóveis", "https://imoveisemnumeros.com.br/", "#7A52C7"),
-    ("Investimento em Números", "Ações e dividendos", "https://investimentoemnumeros.com.br/", "#3FB37F"),
+    ("Investimento em Números", "Ações, FIIs e BDRs", "https://investimentoemnumeros.com.br/", "#3FB37F"),
 ]
 # Ordem de leitura do analista (menu, rodapé, início, /dados/ e fontes seguem a mesma lógica):
 # atividade → trabalho e renda → preços → juros → crédito → câmbio → setor externo → fiscal.
@@ -940,6 +940,7 @@ PORTAIS = {
     "voo": ("Voo em Números", "https://vooemnumeros.com.br", "#4FB8EE"),
     "economia": ("Economia em Números", BASE, "#D9A514"),
     "imoveis": ("Imóveis em Números", "https://imoveisemnumeros.com.br", "#7A52C7"),
+    "investimento": ("Investimento em Números", "https://investimentoemnumeros.com.br", "#3FB37F"),
 }
 ESTE = "economia"
 # páginas do próprio site: caminho -> (título, descrição); só entram se a página existe (ver B.nav())
@@ -959,7 +960,8 @@ NO_SITE = {
 }
 # assunto da página -> páginas do próprio site e de outros portais que continuam a leitura
 CONTINUA = {
-    "/": [("comex", "/", "Para onde vai o que o Brasil vende", "Exportações e importações por produto, país e estado"),
+    "/": [("investimento", "/", "A bolsa hoje", "Ibovespa, maiores altas e baixas e dividendos das ações"),
+          ("comex", "/", "Para onde vai o que o Brasil vende", "Exportações e importações por produto, país e estado"),
           ("oleo", "/royalties/", "Quanto cada cidade recebe de royalties", "Petróleo e gás que viram receita das prefeituras"),
           "/municipios/", "/calculadora/"],
     "/atividade/": ["/industria-e-varejo/", "/emprego/", ("comex", "/produtos/", "O que o Brasil vende ao mundo", "Os produtos mais exportados e importados"), "/setor-externo/"],
@@ -968,9 +970,9 @@ CONTINUA = {
     "/salarios/": ["/emprego/", "/municipios/", "/inflacao/", "/calculadora/"],
     "/emprego/": [("economia", "/emprego/cidades/", "Cidades que mais criaram empregos", "Saldo de vagas com carteira em cada município, em 12 meses"), "/salarios/", "/atividade/", "/municipios/", ("comex", "/estados/", "Comércio exterior por estado", "O que cada estado vende e compra do exterior"), "/inflacao/"],
     "/inflacao/": [("economia", "/calculadora/reajuste-de-aluguel/", "Reajuste de aluguel", "Quanto sobe o seu aluguel no aniversário do contrato"), "/juros/", "/calculadora/", ("oleo", "/precos/", "Preço da gasolina e do diesel", "Preços nos postos, por estado e município"), "/cambio/"],
-    "/juros/": ["/inflacao/", "/credito/", "/calculadora/", ("comex", "/", "O comércio exterior do Brasil", "Quanto o país exporta e importa, mês a mês")],
+    "/juros/": ["/inflacao/", ("investimento", "/fiis/", "Fundos imobiliários", "Rendimentos, DY e P/VP dos FIIs da B3"), "/credito/", ("investimento", "/", "A bolsa hoje", "Ibovespa, maiores altas e baixas e dividendos das ações")],
     "/credito/": ["/juros/", "/inflacao/", "/emprego/", ("voo", "/", "Voos no horário?", "Pontualidade e cancelamentos por companhia e aeroporto")],
-    "/cambio/": [("comex", "/exportacao/", "O que o Brasil exporta", "Os produtos que rendem dólares ao país"), "/setor-externo/", "/inflacao/", "/juros/"],
+    "/cambio/": [("comex", "/exportacao/", "O que o Brasil exporta", "Os produtos que rendem dólares ao país"), ("investimento", "/bdrs/", "BDRs: ações estrangeiras na B3", "Apple, Nvidia, Microsoft e outras, cotadas em reais"), "/setor-externo/", "/juros/"],
     "/setor-externo/": [("comex", "/", "Exportações e importações em detalhe", "Por produto, país, estado e porto, mês a mês"),
                         ("comex", "/paises/", "Para quais países o Brasil vende", "Principais destinos e origens do comércio"), "/cambio/", "/contas-publicas/"],
     "/contas-publicas/": ["/juros/", "/setor-externo/", ("oleo", "/royalties/", "Royalties que viram receita pública", "Quanto estados e municípios recebem do petróleo"), "/municipios/"],
@@ -1418,7 +1420,10 @@ def pg_juros(B: Base) -> str:
                  "<p>A Selic é a taxa básica de juros da economia brasileira. O Comitê de Política Monetária (Copom), do Banco Central, define a <strong>meta</strong> da Selic em oito reuniões por ano. "
                  "Essa meta serve de referência para os juros de financiamentos e de aplicações de renda fixa: quando ela sobe, o crédito tende a ficar mais caro e a inflação perde força; quando cai, ocorre o contrário.</p>"
                  "<p>Em cada reunião, o comitê pode elevar, reduzir ou manter a meta. O comunicado com a decisão sai no fim do segundo dia, e a ata, com a análise do comitê, "
-                 "é publicada na terça-feira seguinte. Os números desta página vêm do Banco Central do Brasil.</p>")
+                 "é publicada na terça-feira seguinte. Os números desta página vêm do Banco Central do Brasil.</p>"
+                 '<p>A Selic também serve de régua para outros investimentos: o rendimento dos <a href="https://investimentoemnumeros.com.br/fiis/" data-goatcounter-click="continue/economia-investimento">fundos imobiliários</a> '
+                 'e os <a href="https://investimentoemnumeros.com.br/proventos/" data-goatcounter-click="continue/economia-investimento">dividendos das ações</a> costumam ser comparados com ela. '
+                 'Esses dados estão no <a href="https://investimentoemnumeros.com.br/" data-goatcounter-click="continue/economia-investimento">Investimento em Números</a>.</p>')
     corpo = f'{hero}{graf}{juros_chamada(B)}{focus_chamada(B)}<div class="cols">{cal}{decs}</div>{cards_atas(B)}{focus}{texto}'
     return pagina(B, "/juros/", "Selic e Copom: meta atual, calendário e decisões das reuniões",
                   f"Meta da Selic em {pct(B.selic, 2)} ao ano. Histórico de decisões do Copom, calendário das próximas reuniões e expectativas do Boletim Focus.",
@@ -1917,6 +1922,8 @@ def pg_cambio(B: Base) -> str:
                  "e é a referência usada em contratos e relatórios. O site atualiza os números quando o Banco Central os divulga.</p>"
                  "<p>Aplicativos e corretoras mostram a cotação em tempo real, que muda a cada segundo e pode ficar diferente do fechamento do Banco Central. "
                  "Variações de poucos centavos no dia fazem parte da oscilação normal do mercado.</p>"
+                 '<p>O dólar também mexe com os <a href="https://investimentoemnumeros.com.br/bdrs/" data-goatcounter-click="continue/economia-investimento">BDRs</a>, '
+                 'os recibos de ações estrangeiras negociados na B3: como são cotados em reais, o preço acompanha a ação lá fora e a variação do câmbio.</p>'
                  "<p>As projeções são do Boletim Focus e refletem a opinião média de instituições financeiras; não são garantia do que vai acontecer. "
                  "Este portal mostra dados e não recomenda compra ou venda de moeda.</p>")
     corpo = f'{hero}<div class="tiles">{"".join(tiles)}</div>{graficos}{linha}{texto}'
@@ -3034,7 +3041,8 @@ def pg_sobre(B: Base) -> str:
                  '<div class="aviso">Este site mostra dados públicos e não é recomendação de investimento, de crédito ou aconselhamento financeiro. '
                  "Antes de decidir, confira sempre a fonte original.</div>"
                  '<p class="small">Também na Família em Números: <a href="https://oleoemnumeros.com.br/">Óleo em Números</a>, '
-                 '<a href="https://comexemnumeros.com.br/">Comex em Números</a> e <a href="https://vooemnumeros.com.br/">Voo em Números</a>.</p>')
+                 '<a href="https://comexemnumeros.com.br/">Comex em Números</a>, <a href="https://vooemnumeros.com.br/">Voo em Números</a>, '
+                 '<a href="https://imoveisemnumeros.com.br/">Imóveis em Números</a> e <a href="https://investimentoemnumeros.com.br/">Investimento em Números</a>.</p>')
     return pagina(B, "/sobre/", "Como funciona o Economia em Números: fontes e atualização",
                   f"De onde vêm os dados do Economia em Números ({B.fontes_txt}), como são atualizados e o que o site não é.", corpo, "/sobre/", [(None, "Como funciona")])
 
