@@ -3654,6 +3654,19 @@ def brl_curto(v: float) -> str:
     return nf(v, 0)
 
 
+# outros repasses da União que vêm no mesmo arquivo do Tesouro (o Fundeb fica de fora: é dinheiro da educação, com regra própria)
+FPM_OUTROS_CAT = {"ITR/ITR": "itr", "Royalties/ANP": "petroleo", "Royalties/FEP": "petroleo", "Royalties/CFEM": "mineracao",
+                  "Royalties/CFH": "energia", "Royalties/ITA": "energia", "LC 176/2020 (ADO25)/LC 176/2020 (ADO25)": "kandir",
+                  "IOF-Ouro/IOF Ouro": "iof_ouro"}
+FPM_OUTROS_ORDEM = ["petroleo", "itr", "mineracao", "energia", "kandir", "iof_ouro"]
+FPM_OUTROS_NOME = {"petroleo": ("Royalties do petróleo", "direto da ANP e pelo Fundo Especial do Petróleo"),
+                   "itr": ("ITR", "parte do imposto sobre propriedade rural"),
+                   "mineracao": ("Royalties da mineração (CFEM)", "compensação pela extração de minérios"),
+                   "energia": ("Compensação de hidrelétricas", "pelo uso da água na geração de energia, inclusive Itaipu"),
+                   "kandir": ("Lei Kandir (LC 176)", "compensação pela isenção de ICMS nas exportações"),
+                   "iof_ouro": ("IOF-Ouro", "imposto sobre o ouro usado como ativo financeiro")}
+
+
 def fpm_url(m: dict) -> str:
     return f"{mun_url(m)}fpm/"
 
@@ -3671,6 +3684,7 @@ def fpm_prepara(pasta: Path, mun: dict | None, hoje: dt.date):
         return None
     cod6 = {c[:6]: c for c in mun["mun"]}
     serie, meses, parcelas = {}, [], set()
+    extra1, outros, tot_outros = {}, {}, {}   # adicional de 1% por mês; outros repasses da União por mês e categoria
     atual = f"{hoje.year}-{hoje.month:02d}"
     for arq in sorted(pasta.glob("*.json.gz")):
         try:
@@ -3687,8 +3701,17 @@ def fpm_prepara(pasta: Path, mun: dict | None, hoje: dt.date):
                 continue
             d = [0.0, 0.0, 0.0, 0.0]
             for nome, v in parc.items():
-                if nome.startswith("_") or not _e_fpm(nome):
+                if nome.startswith("_"):
                     continue
+                cat = FPM_OUTROS_CAT.get(nome)
+                if cat:
+                    o = outros.setdefault(c, {}).setdefault(ym, {})
+                    o[cat] = o.get(cat, 0.0) + v[3]
+                    tot_outros.setdefault(ym, {})[cat] = tot_outros.get(ym, {}).get(cat, 0.0) + v[3]
+                if not _e_fpm(nome):
+                    continue
+                if nome.upper().startswith("FPM 1%"):
+                    extra1.setdefault(c, {})[ym] = extra1.get(c, {}).get(ym, 0.0) + v[3]
                 parcelas.add(nome)
                 for k in range(4):
                     d[k] += v[k]
@@ -3719,6 +3742,17 @@ def fpm_prepara(pasta: Path, mun: dict | None, hoje: dt.date):
 
     def soma(s, ini, fim):
         return sum(v[3] for k, v in s.items() if ini <= k <= fim)
+    # outros repasses: soma dos 12 últimos meses fechados; categoria que não veio em algum desses meses no país inteiro
+    # (o Tesouro às vezes publica o mês sem uma linha) fica de fora, para não mostrar um total menor do que o real
+    ult12 = fechados[-12:]
+    seguidos = len(ult12) == 12 and (int(ult12[-1][:4]) * 12 + int(ult12[-1][5:])) - (int(ult12[0][:4]) * 12 + int(ult12[0][5:])) == 11
+    cats_ok = [k for k in FPM_OUTROS_ORDEM if seguidos and all((tot_outros.get(ym) or {}).get(k) for ym in ult12)]
+    out["outros_meses"] = (ult12[0], ult12[-1]) if seguidos else None
+    out["extra1_br"] = {}
+    for c_, ex in extra1.items():
+        for ym, v in ex.items():
+            if ym in meses:
+                out["extra1_br"][ym] = out["extra1_br"].get(ym, 0.0) + v
     for c, s in serie.items():
         m = mun["mun"][c]
         u = s.get(ult, [0, 0, 0, 0])[3]
@@ -3727,8 +3761,10 @@ def fpm_prepara(pasta: Path, mun: dict | None, hoje: dt.date):
         ytd0 = soma(s, f"{ano - 1}-01", a12)
         t12 = soma(s, f"{ano - 1}-{int(ult[5:]) + 1:02d}" if ult[5:] != "12" else f"{ano}-01", ult)
         tem_ytd0 = all(f"{ano - 1}-{k:02d}" in s for k in range(1, int(ult[5:]) + 1))
+        o12 = {k: sum((outros.get(c, {}).get(ym) or {}).get(k, 0.0) for ym in ult12) for k in cats_ok}
         out["mun"][c] = {"serie": s, "u": u, "u12": s.get(a12, [0, 0, 0, 0])[3] or None, "ytd": ytd, "ytd0": ytd0 if tem_ytd0 else None,
-                         "t12": t12, "pc12": t12 / m["pop"] if m["pop"] else None}
+                         "t12": t12, "pc12": t12 / m["pop"] if m["pop"] else None, "extra1": extra1.get(c, {}),
+                         "outros12": {k: v for k, v in o12.items() if v > 0}}
     for u2 in mun["uf"]:
         cods = [c for c in out["mun"] if mun["mun"][c]["uf2"] == u2]
         for pos, c in enumerate(sorted(cods, key=lambda c: -out["mun"][c]["t12"]), 1):
@@ -3838,7 +3874,7 @@ def pg_fpm_mun(B: Base, m: dict) -> str:
         peso = (f'<p>Nas contas que a prefeitura entregou ao Tesouro, o FPM foi <strong>{nf(p, 0)}% da receita de {c_["ano"]}</strong>. '
                 f'<a href="{mun_url(m)}">Veja de onde vem e para onde vai o dinheiro da prefeitura</a>.</p>')
     texto = card(peso + FPM_TEXTO + f'<p class="small"><a href="{FPM_URL}">FPM de todos os municípios</a> · <a href="{mun_url(m)}">PIB e contas de {esc(m["nome"])}</a></p>')
-    corpo = f'{hero}<div class="tiles">{"".join(tiles)}</div>{g}{colunas([dec, comp])}{fpm_busca_html(B)}{texto}'
+    corpo = f'{hero}<div class="tiles">{"".join(tiles)}</div>{fpm_extra_card(B, m, f)}{g}{colunas([dec, comp])}{fpm_outros_card(B, m, f)}{fpm_busca_html(B)}{texto}'
     desc = (f"{nome} recebeu {brl_abrev(f['u'])} de FPM em {mes_nome(ult)} e {brl_abrev(f['ytd'])} em {ano}. "
             "Repasses mês a mês e por decêndio (dias 10, 20 e 30), comparação com cidades vizinhas e dados do Tesouro Nacional.")
     cont = [("economia", mun_url(m), f"População e PIB de {m['nome']}", "De onde vem e para onde vai o dinheiro da prefeitura"),
@@ -3847,6 +3883,61 @@ def pg_fpm_mun(B: Base, m: dict) -> str:
         cont.append(("oleo", m["links"]["oleo"], f"Royalties de petróleo em {m['nome']}", "Quanto a prefeitura recebe de royalties"))
     return pagina(B, fpm_url(m), f"FPM de {nome}: {brl_abrev(f['u'])} em {mes_nome(ult)}", desc, corpo, "/municipios/",
                   [(FPM_URL, "FPM"), (f"/municipios/{uf['slug']}/", uf["nome"]), (mun_url(m), m["nome"]), (None, "FPM")], continuar=cont)
+
+
+def fpm_extra_proximo(hoje: dt.date):
+    """Próximo adicional de 1% (julho, setembro e dezembro, no crédito do dia 10) a partir de hoje, ou None se passou há pouco."""
+    for a in (hoje.year, hoje.year + 1):
+        for mes in (7, 9, 12):
+            d = dt.date(a, mes, 10)
+            while d.weekday() >= 5:
+                d -= dt.timedelta(days=1)
+            if d >= hoje:
+                return d
+    return None
+
+
+def fpm_extra_card(B: Base, m: dict, f: dict) -> str:
+    """Adicional de 1% do FPM (julho, setembro e dezembro): os últimos valores da cidade e a data do próximo."""
+    ex = sorted(f.get("extra1", {}).items())[-4:]
+    if not ex:
+        return ""
+    prox = fpm_extra_proximo(B.hoje)
+    linhas = [[mes_nome(k).capitalize(), f"<strong>{brl_abrev(v)}</strong>"] for k, v in ex[::-1]]
+    txt = (f'<p>Três vezes por ano, em julho, setembro e dezembro, as prefeituras recebem um FPM extra de 1%, junto com o crédito do dia 10. '
+           f'Na última vez, em {mes_nome(ex[-1][0])}, {esc(m["nome"])} recebeu <strong>{brl_abrev(ex[-1][1])}</strong> de adicional.')
+    if prox and (prox - B.hoje).days <= 45:
+        txt += (f' O próximo sai em <strong>{data_br(prox)}</strong>. O valor depende da arrecadação do IR e do IPI e só é conhecido perto da data; '
+                'esta página mostra o número quando o Tesouro publicar o mês.')
+    txt += "</p>"
+    return card(cab("Adicional de 1% do FPM", '<span class="src">julho, setembro e dezembro</span>') + txt +
+                tabela(["Mês", "Adicional de 1%"], linhas, ["l", "r"]) +
+                '<p class="small">O adicional já está somado ao FPM do mês no gráfico e nas tabelas desta página. '
+                'O de dezembro vem da Emenda Constitucional 55, de 2007; o de julho, da Emenda 84, de 2014; o de setembro, da Emenda 112, de 2021.</p>')
+
+
+def fpm_outros_card(B: Base, m: dict, f: dict) -> str:
+    """Outros repasses da União para a prefeitura em 12 meses, ao lado do FPM (mesmo arquivo do Tesouro)."""
+    o, per = f.get("outros12") or {}, B.fpm.get("outros_meses")
+    if not o or not per:
+        return ""
+    linhas = [[f"<strong>FPM</strong>", f"<strong>{brl_abrev(f['t12'])}</strong>"]]
+    for k in FPM_OUTROS_ORDEM:
+        if k not in o:
+            continue
+        nome, desc = FPM_OUTROS_NOME[k]
+        rot = esc(nome)
+        if k == "petroleo" and m["links"].get("oleo"):
+            rot = f'<a href="https://oleoemnumeros.com.br{m["links"]["oleo"]}" data-goatcounter-click="continue/economia-oleo">{rot}</a>'
+        linhas.append([f'{rot}<br><span class="small">{esc(desc)}</span>', brl_abrev(o[k])])
+    total = f["t12"] + sum(o.values())
+    linhas.append(["Total", f"<strong>{brl_abrev(total)}</strong>"])
+    return card(cab(f"Outros repasses da União para {esc(m['nome'])}", f'<span class="src">{mes_curto(per[0])} a {mes_curto(per[1])}</span>') +
+                f'<p>Além do FPM, a prefeitura recebeu {brl_abrev(sum(o.values()))} em outros repasses constitucionais nos últimos 12 meses. '
+                f'O FPM é {nf(f["t12"] / total * 100, 0)}% do total.</p>' +
+                tabela(["Repasse", "12 meses"], linhas, ["l", "r"]) +
+                '<p class="small">Fonte: Tesouro Nacional, transferências constitucionais aos municípios. Não inclui o Fundeb, que é dinheiro carimbado '
+                'para a educação, nem convênios e emendas parlamentares. Repasse que o Tesouro deixou de publicar em algum dos 12 meses não aparece.</p>')
 
 
 def fpm_busca_html(B: Base, titulo="FPM de outra cidade") -> str:
@@ -3874,9 +3965,20 @@ def pg_fpm(B: Base) -> str:
             + f'. Em {ano}, até {MESES[int(ult[5:]) - 1]}, foram {brl_abrev(ytd)}. Busque sua cidade para ver os repasses mês a mês e por decêndio.')
     hero = card(f'<span class="eyebrow">FPM · {mes_curto(ult)}</span><h1>FPM por município: quanto cada cidade recebe</h1><p class="lede">{lede}</p>')
     datas = fpm_datas(B.hoje, 6)
+    prox1 = fpm_extra_proximo(B.hoje)
     cal = card(cab("Próximos repasses", '<span class="src">datas previstas</span>') +
-               tabela(["Data", "Dia da semana"], [[data_br(d_), ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"][d_.weekday()] + "-feira" * (d_.weekday() < 5)] for d_ in datas], ["l", "l"]) +
+               tabela(["Data", "Dia da semana"], [[data_br(d_) + (' <span class="small">+ adicional de 1%</span>' if d_ == prox1 else ""),
+                                                   ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"][d_.weekday()] + "-feira" * (d_.weekday() < 5)] for d_ in datas], ["l", "l"]) +
                '<p class="small">O FPM é creditado nos dias 10, 20 e 30 de cada mês; em fim de semana ou feriado, no dia útil anterior.</p>')
+    ex_br = sorted(F.get("extra1_br", {}).items())[-4:]
+    extra = ""
+    if ex_br:
+        extra = card(cab("Adicional de 1% do FPM", '<span class="src">julho, setembro e dezembro</span>') +
+                     f'<p>Em julho, setembro e dezembro, as prefeituras recebem um FPM extra de 1%, junto com o crédito do dia 10. '
+                     f'Na última vez, em {mes_nome(ex_br[-1][0])}, foram <strong>{brl_abrev(ex_br[-1][1])}</strong> para todos os municípios.'
+                     + (f' O próximo sai em <strong>{data_br(prox1)}</strong>; o valor só é conhecido perto da data.' if prox1 and (prox1 - B.hoje).days <= 45 else "")
+                     + ' Busque sua cidade para ver quanto ela recebeu em cada adicional.</p>' +
+                     tabela(["Mês", "Todos os municípios"], [[mes_nome(k).capitalize(), brl_abrev(v)] for k, v in ex_br[::-1]], ["l", "r"]))
     ms = F["fechados"][-FPM_MESES_PAG:]
     g = grafico(B, "fpm-brasil", "FPM repassado a todos os municípios, mês a mês", F_FPM,
                 svg_barras([F["br"][k] / 1e9 for k in ms], [mes_curtinho(k) for k in ms], "FPM repassado aos municípios do Brasil por mês, em R$ bilhões", unidade="R$ bilhões"),
@@ -3892,7 +3994,7 @@ def pg_fpm(B: Base) -> str:
         cods = [c for c in F["fichas"] if x["mun"][c]["uf2"] == u][:8]
         por_uf.append(f'<p><strong>{esc(x["uf"][u]["nome"])}:</strong> ' + ", ".join(f'<a href="{fpm_url(x["mun"][c])}">{esc(x["mun"][c]["nome"])}</a>' for c in cods) + "</p>")
     est = card(cab("Por estado", '<span class="src">cidades com mais FPM</span>') + "".join(por_uf))
-    corpo = f'{hero}{fpm_busca_html(B, "Busque sua cidade")}{colunas([g, cal])}{rk}{est}{card(FPM_TEXTO)}'
+    corpo = f'{hero}{fpm_busca_html(B, "Busque sua cidade")}{colunas([g, cal])}{extra}{rk}{est}{card(FPM_TEXTO)}'
     desc = (f"FPM por município: {brl_abrev(br_u)} repassados às prefeituras em {mes_nome(ult)}. Busque sua cidade e veja os repasses mês a mês, "
             "por decêndio (dias 10, 20 e 30) e o calendário dos próximos créditos, com dados do Tesouro Nacional.")
     return pagina(B, FPM_URL, f"FPM por município: repasses de {mes_nome(ult)} e calendário", desc, corpo, "/municipios/",
@@ -4602,6 +4704,26 @@ JUROS_ORDEM_PF = ["emprestimo-pessoal", "consignado-inss", "consignado-clt", "co
 JUROS_SIMULA = {"emprestimo-pessoal", "consignado-inss", "consignado-clt", "consignado-servidor-publico", "financiamento-de-veiculos",
                 "financiamento-de-outros-bens", "cartao-de-credito-parcelado"}
 JUROS_URL = "/juros-dos-bancos/"
+# simulação: (valor, prazo padrão, prazo máximo do campo)
+JUROS_SIM_PADRAO = {"consignado-inss": (10000, 84, 108), "consignado-clt": (10000, 48, 96), "consignado-servidor-publico": (10000, 96, 120),
+                    "financiamento-de-veiculos": (40000, 48, 72), "financiamento-de-outros-bens": (10000, 24, 60)}
+# Regras de cada consignado. Conferido em dezembro de 2026: ao mudar uma regra (CNPS, MTE ou decreto), atualize aqui e a data.
+JUROS_REGRAS_DATA = "dezembro de 2026"
+JUROS_TETO = {"consignado-inss": 1.85}   # % ao mês, teto do CNPS para o empréstimo consignado do INSS (desde março de 2025)
+JUROS_REGRAS = {
+    "consignado-inss": [
+        ("Teto de juros", "1,85% ao mês no empréstimo, fixado pelo Conselho Nacional de Previdência Social (CNPS) em março de 2025; "
+                          "no cartão consignado, 2,46% ao mês. O Supremo confirmou em agosto de 2026 que o INSS pode fixar o teto."),
+        ("Prazo", "até 108 parcelas (nove anos), desde maio de 2026."),
+        ("Quem pode", "aposentados, pensionistas e beneficiários do INSS. A contratação precisa ser confirmada com biometria no Meu INSS."),
+    ],
+    "consignado-clt": [
+        ("Teto de juros", "não há um teto geral. Desde abril de 2026, uma resolução do Ministério do Trabalho limita o custo efetivo total (CET) "
+                          "a no máximo 1 ponto percentual acima da taxa de juros e cria uma taxa de referência para identificar cobranças abusivas. "
+                          "Quem dá parte do FGTS como garantia (opção aberta em julho de 2026) paga no máximo 1,99% ao mês."),
+        ("Quem pode", "empregados com carteira assinada, inclusive domésticos e rurais, pelo programa Crédito do Trabalhador, com a parcela descontada do salário."),
+    ],
+}
 
 
 def juros_nome_banco(n: str) -> str:
@@ -4805,13 +4927,23 @@ def pg_juros_hub(B: Base) -> str:
                   corpo, JUROS_URL, [(None, "Juros dos bancos")])
 
 
+JUROS_SIM_JS = """<script>(function(){var s=document.currentScript.parentNode,f=s.querySelector('.sim-juros');if(!f)return;
+var pv=f.querySelector('[data-campo=pv]'),n=f.querySelector('[data-campo=n]');
+function br(v){return 'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function calc(){var P=parseFloat(pv.value),N=parseInt(n.value,10),mx=parseInt(n.max,10);if(!(P>0)||!(N>0))return;if(mx&&N>mx){N=mx;n.value=mx;}
+s.querySelectorAll('[data-taxa]').forEach(function(e){var i=parseFloat(e.dataset.taxa)/100,par=i?P*i/(1-Math.pow(1+i,-N)):P/N;
+e.textContent=br(e.dataset.q==='total'?par*N:par);});}
+pv.addEventListener('input',calc);n.addEventListener('input',calc);})();</script>"""
+
+
 def pg_juros_mod(B: Base, m: dict) -> str:
     J = B.juros
     L = m["linhas"]
     g = sorted(_grandes_da(m), key=lambda x: x["am"])
     b0 = m["barato"]
     simula = m["slug"] in JUROS_SIMULA
-    pv, n = ((40000, 48) if "veiculos" in m["slug"] else (10000, 12)) if simula else (0, 0)
+    pv, n, n_max = JUROS_SIM_PADRAO.get(m["slug"], (10000, 12, 60)) if simula else (0, 0, 0)
+    teto = JUROS_TETO.get(m["slug"])
     if g:
         lede = (f'Entre os grandes bancos, o {esc(m["nome"][:1].lower() + m["nome"][1:])} mais barato é o do <strong>{esc(g[0]["banco"])}</strong>, '
                 f'com <strong>{_pct(g[0]["am"])} ao mês</strong>, e o mais caro é o do <strong>{esc(g[-1]["banco"])}</strong>, com <strong>{_pct(g[-1]["am"])}</strong>. '
@@ -4820,22 +4952,44 @@ def pg_juros_mod(B: Base, m: dict) -> str:
         lede = f'A taxa {esc(m["art"])} começa em <strong>{_pct(b0["am"])} ao mês</strong> ({esc(b0["banco"])}), entre {m["n"]} instituições. Dados do Banco Central, {J["periodo"]}.'
     hero = card(f'<span class="eyebrow">Juros dos bancos · {"pessoa física" if m["pf"] else "empresas"}</span><h1>Juros {esc(m["art"])} nos grandes bancos</h1><p class="lede">{lede}</p>')
     b1 = L[-1]
+    t_teto = tile("Teto do INSS", _pct(teto), "ao mês", '<span class="small">limite fixado pelo CNPS</span>', "b") if teto else ""
     blocos = [f'<div class="tiles">{tile("Menor taxa", _pct(b0["am"]), "ao mês", f'<span class="small">{esc(b0["banco"])}</span>', "g")}'
               f'{tile("Maior taxa", _pct(b1["am"]), "ao mês", f'<span class="small">{esc(b1["banco"])}</span>', "k")}'
-              f'{tile("Mediana do mercado", _pct(m["med"]), "ao mês", f'<span class="small">{m["n"]} instituições</span>', "a")}</div>']
+              f'{tile("Mediana do mercado", _pct(m["med"]), "ao mês", f'<span class="small">{m["n"]} instituições</span>', "a")}{t_teto}</div>']
     if g:
-        cab_g = ["Banco", "% ao mês", "Posição"] + ([f"Parcela de R$ {nf(pv / 1000, 0)} mil em {n}x"] if simula else [])
+        def sim_cels(taxa):
+            if not simula:
+                return []
+            par = _parcela(pv, taxa, n)
+            return [f'<span data-taxa="{taxa}" data-q="parcela">R$ {nf(par, 2)}</span>', f'<span data-taxa="{taxa}" data-q="total">R$ {nf(par * n, 2)}</span>']
+        # com simulação, a posição sai da tabela (cabe no celular) e vai para baixo do nome do banco
+        pos = (lambda x: f'<br><span class="small">{x["pos"]}º de {m["n"]}</span>') if simula else (lambda x: "")
+        cab_g = ["Banco", "% ao mês"] + (["Parcela", "Total pago"] if simula else ["Posição"])
         lin = []
         for x in g:
-            l = [_nome_grande(x), f'<strong>{_pct(x["am"])}</strong>', f'{x["pos"]}º de {m["n"]}']
-            if simula:
-                l.append("R$ " + nf(_parcela(pv, x["am"], n), 2))
-            lin.append(l)
-        mb = [f'<span class="small">Mais barato do mercado: {esc(b0["banco"])}</span>', _pct(b0["am"]), f'{b0["pos"]}º'] + \
-             (["R$ " + nf(_parcela(pv, b0["am"], n), 2)] if simula else [])
-        blocos.append(card(cab("Grandes bancos", f'<span class="src">{J["periodo"]}</span>') +
-                           '<div class="jt">' + tabela(cab_g, lin + [mb], ["l", "r", "r"] + (["r"] if simula else [])) + "</div>" +
-                           (f'<span class="src">Parcela fixa (tabela Price) com a taxa média de cada banco.</span>' if simula else "") + juros_nota(J)))
+            lin.append([_nome_grande(x) + pos(x), f'<strong>{_pct(x["am"])}</strong>'] + (sim_cels(x["am"]) if simula else [f'{x["pos"]}º de {m["n"]}']))
+        mb = [f'<span class="small">Mais barato do mercado: {esc(b0["banco"])}</span>', _pct(b0["am"])] + (sim_cels(b0["am"]) if simula else [f'{b0["pos"]}º'])
+        extra_l = [[f'<span class="small">No teto do INSS</span>', _pct(teto)] + sim_cels(teto)] if teto and simula else []
+        form = ""
+        if simula:
+            form = (f'<div class="sim-juros" data-n="{n}" data-pv="{pv}"><label class="small">Valor (R$) <input type="number" inputmode="numeric" min="100" step="100" value="{pv}" data-campo="pv"></label> '
+                    f'<label class="small">Parcelas <input type="number" inputmode="numeric" min="1" max="{n_max}" step="1" value="{n}" data-campo="n"></label></div>')
+        blocos.append(card(cab("Grandes bancos", f'<span class="src">{J["periodo"]}</span>') + form +
+                           '<div class="jt">' + tabela(cab_g, lin + [mb] + extra_l, ["l", "r", "r"] + (["r"] if simula else [])) + "</div>" +
+                           (f'<span class="src">Parcela fixa (tabela Price) com a taxa média de cada banco. Mude o valor e o número de parcelas para recalcular. '
+                            'Não inclui IOF nem seguro, que entram no custo efetivo total (CET) do contrato.</span>' if simula else "") + juros_nota(J) +
+                           (JUROS_SIM_JS if simula else "")))
+    if m["slug"] in JUROS_REGRAS:
+        itens = "".join(f"<li><strong>{esc(k)}:</strong> {esc(v)}</li>" for k, v in JUROS_REGRAS[m["slug"]])
+        acima = ""
+        if teto:
+            n_acima = sum(1 for x in L if x["am"] > teto + 1e-9)
+            acima = (f'<p class="small">Nesta semana, {n_acima} das {m["n"]} instituições tiveram taxa média acima de {_pct(teto)}. '
+                     'A taxa do Banco Central é a média das operações da semana e pode incluir encargos além dos juros, por isso aparece acima '
+                     'do teto em alguns bancos. O teto vale para a taxa de juros do seu contrato.</p>') if n_acima else \
+                    f'<p class="small">Nesta semana, todas as {m["n"]} instituições ficaram dentro do teto de {_pct(teto)} ao mês.</p>'
+        blocos.append(card(cab(f"Regras {esc(m['art'])}", f'<span class="src">em vigor em {JUROS_REGRAS_DATA}</span>') + f'<ul class="regras">{itens}</ul>' + acima +
+                           '<p class="small">Antes de contratar, compare o CET, que soma juros, IOF e seguro, e confira a proposta no aplicativo do banco ou no gov.br.</p>'))
     linhas = []
     for x in L:
         var = chg(x["am"] - x["ant"], 2, " p.p.") if x["ant"] is not None else '<span class="small">–</span>'

@@ -319,3 +319,8 @@ h3.sub{font-size:1rem;margin:14px 0 6px}
 @media (min-width:760px){.tiles.t3{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .citar-txt{font-size:.85rem;background:var(--chip);padding:10px;border-radius:6px;margin:0;user-select:all;overflow-wrap:anywhere}
 .paises-tab td:nth-child(2){white-space:nowrap;hyphens:none}
+.sim-juros{display:flex;flex-wrap:wrap;gap:10px 16px;margin:4px 0 10px}
+.sim-juros label{display:flex;flex-direction:column;gap:4px}
+.sim-juros input{width:9em;padding:8px 10px;font:inherit;border:1px solid var(--line,#ccc);border-radius:8px;background:transparent;color:inherit}
+ul.regras{padding-left:1.1em;margin:6px 0}
+ul.regras li{margin:6px 0}
