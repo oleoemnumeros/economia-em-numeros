@@ -3532,10 +3532,28 @@ _FORA_SERV = ("A maior parte de quem exerce esta função é servidor público c
               "com salário definido em lei ou no edital do concurso.")
 SAL_FORA_CLT = {
     **{c: "Militares das Forças Armadas não são contratados pela CLT; o soldo é definido em lei." for c in ("010105", "010210", "010215", "010310")},
-    **{c: _FORA_SERV for c in ("111120", "111405", "111410", "111415", "254405", "254410", "351410", "351425", "517220")},
+    **{c: _FORA_SERV for c in ("111120", "111405", "111410", "111415", "111505", "254405", "254410", "351410", "351425", "517215", "517220")},
     **{c: "O titular do cartório recebe a delegação por concurso público e não é contratado pela CLT; a renda dele vem dos emolumentos."
        for c in ("241315", "241325", "241330", "241335")},
 }
+
+
+def sal_variante(slug: str) -> str:
+    """Variante do teste A/B de título das páginas de salário: fixa por página (mesmo endereço, mesma variante)."""
+    import zlib
+    return "B" if zlib.crc32(slug.encode()) % 2 else "A"
+
+
+def sal_fontes_publicas(c: str) -> str:
+    """Para carreiras fora da CLT: onde ver o salário de quem já está no cargo (o Caged não vê)."""
+    militar = c.startswith("010")
+    txt = ("O soldo e os adicionais dos militares são definidos em lei e saem nas tabelas das Forças Armadas. "
+           if militar else "O salário de quem passou no concurso está no edital e na lei da carreira de cada órgão. ")
+    return card("<h2>Onde ver o salário de quem já está no cargo</h2>"
+                f"<p>{txt}A remuneração de cada servidor federal, civil ou militar, é pública no "
+                '<a href="https://portaldatransparencia.gov.br/servidores" rel="noopener">Portal da Transparência do governo federal</a>. '
+                "Estados e prefeituras têm portais próprios com a folha de pagamento dos seus servidores.</p>"
+                '<p class="small">Os números desta página são só das poucas contratações com carteira assinada registradas no Novo Caged.</p>')
 
 
 def pg_sal(B: Base, c: str) -> str:
@@ -3578,8 +3596,18 @@ def pg_sal(B: Base, c: str) -> str:
     aviso = (card(f'<h2>Atenção: estes números são só das contratações com carteira assinada</h2><p>{esc(fora)} '
                   f'O Novo Caged registra apenas quem é contratado pela CLT, por isso os {nf(n, 0)} casos abaixo são uma parte pequena da profissão '
                   'e o valor não representa o salário típico de quem a exerce.</p>') if fora else "")
-    corpo = hero + aviso + tiles_ + f'<div class="cols">{tu}{tc}</div>' + rel + nota
-    if fora:
+    corpo = hero + aviso + tiles_ + (sal_fontes_publicas(c) if fora else "") + f'<div class="cols">{tu}{tc}</div>' + rel + nota
+    # Teste A/B de título (começou em 05/12/2026): metade das profissões, sorteada pelo endereço, usa a variante B,
+    # no formato da busca ("quanto ganha um operador de caixa") e curta o bastante para não ser cortada no Google.
+    # Medir no Search Console (Páginas, 28 dias, CTR e posição) separando por sal_variante(); manter a que ganhar.
+    ano = S["meses"][-1][:4]
+    if sal_variante(S["slug"][c]) == "B":
+        titulo = (f"Quanto ganha {sal_min(nome)} com carteira assinada em {ano}: R$ {nf(p50, 0)}" if fora
+                  else f"Quanto ganha {sal_min(nome)} em {ano}: R$ {nf(p50, 0)} por mês")
+        desc = (f"Salário de {sal_min(nome)}: metade dos contratados em {periodo} começou ganhando até R$ {nf(p50, 0)}; "
+                f"a faixa do meio vai de R$ {nf(p25, 0)} a R$ {nf(p75, 0)}. Por estado e cidade, com dados do Novo Caged."
+                + (" Veja também onde consultar o salário de quem é servidor." if fora else ""))
+    elif fora:
         titulo = f"Salário de {sal_min(nome)} com carteira assinada (CLT): R$ {nf(p50, 0)} de mediana"
         desc = (f"Quanto ganha {sal_min(nome)} contratado pela CLT: mediana de R$ {nf(p50, 0)} em {nf(n, 0)} contratações ({periodo}). "
                 f"{fora} Veja por que o valor é diferente.")
