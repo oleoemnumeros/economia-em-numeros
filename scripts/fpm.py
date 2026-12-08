@@ -36,7 +36,7 @@ MUNICIPIOS = RAIZ / "data" / "municipios.json"
 CKAN = "https://www.tesourotransparente.gov.br/ckan/api/3/action/package_show?id=af4e7c47-2132-4d9a-bd7c-34e28a210b03"
 INICIO = "2023-01"
 ORCAMENTO_S = int(os.environ.get("ORCAMENTO_S", "2400"))
-VERSAO = "3"   # ao mudar a leitura (ex.: a ligação de nomes), sobe a versão e todos os arquivos são lidos de novo
+VERSAO = "4"   # ao mudar a leitura (ex.: a ligação de nomes), sobe a versão e todos os arquivos são lidos de novo
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"}
 
 
@@ -113,8 +113,24 @@ def mapa_municipios() -> dict:
         sa = unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode()
         por_uf.setdefault(uf.upper(), []).append((cod, " ".join(re.sub(r"[^A-Z0-9 ]+", " ", sa.upper()).split())))
     out["__por_uf__"] = por_uf
+    for k, cod in APELIDOS.items():
+        if cod in d["nomes"]:
+            out["~" + k] = cod
     return out
 
+
+# Nomes que o Tesouro ainda usa e que o IBGE mudou (a comparação aproximada não alcança: a diferença é grande demais).
+# Chave: UF|nome só com as letras ASCII (letras acentuadas fora, como em chave_nome sem os "?"); valor: código do IBGE.
+APELIDOS = {
+    "CE|ITAPAG": "2306306",              # Itapagé -> Itapajé
+    "MT|POXORO": "5107008",              # Poxoréo -> Poxoréu
+    "PI|PAU DARCO": "2207793",           # Pau D'Arco -> Pau D'Arco do Piauí
+    "RN|AU": "2400208",                  # Açu -> Assú
+    "RN|ARS": "2401206",                 # Arês -> Arez
+    "RN|PRESIDENTE JUSCELINO": "2410306",  # Presidente Juscelino -> Serra Caiada
+    "RR|SO LUIZ": "1400605",             # São Luiz -> São Luiz do Anauá
+    "SP|FLORNIA": "3516101",             # Florínia -> Florínea
+}
 
 _CACHE_PARECIDO = {}
 
