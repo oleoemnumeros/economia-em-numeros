@@ -38,6 +38,6 @@ jobs:
           git add data/dividas.json
           if ! git diff --cached --quiet; then
             git commit -m "Dívida das prefeituras: $(date -u +%Y-%m-%d)"
-            git pull --rebase && git push
+            bash scripts/git_push_seguro.sh
             gh workflow run atualizar.yml
           fi

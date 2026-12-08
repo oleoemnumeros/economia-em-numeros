@@ -67,7 +67,7 @@ jobs:
             echo "Sem mudanças."
           else
             git commit -m "Dados atualizados: $(date -u +%Y-%m-%d)"
-            git push
+            bash scripts/git_push_seguro.sh
           fi
 
       - name: Gerar site
@@ -83,7 +83,7 @@ jobs:
             echo "Sem resumos novos."
           else
             git commit -m "Resumos: $(date -u +%Y-%m-%d)"
-            git push
+            bash scripts/git_push_seguro.sh
           fi
 
       - name: IndexNow, o que mudou nesta publicação

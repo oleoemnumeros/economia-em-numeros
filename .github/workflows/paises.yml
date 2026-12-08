@@ -36,6 +36,6 @@ jobs:
           git add data/paises.json
           if ! git diff --cached --quiet; then
             git commit -m "Países (Banco Mundial): $(date -u +%Y-%m-%d)"
-            git pull --rebase && git push
+            bash scripts/git_push_seguro.sh
             if [ "${GITHUB_REF_NAME}" = "main" ]; then gh workflow run atualizar.yml; fi
           fi

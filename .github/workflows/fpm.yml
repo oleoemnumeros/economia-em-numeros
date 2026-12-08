@@ -40,6 +40,6 @@ jobs:
           git add data/transferencias
           if ! git diff --cached --quiet; then
             git commit -m "Transferências aos municípios: $(date -u +%Y-%m-%d)"
-            git pull --rebase && git push
+            bash scripts/git_push_seguro.sh
             gh workflow run atualizar.yml
           fi
