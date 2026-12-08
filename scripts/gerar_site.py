@@ -4215,10 +4215,12 @@ def card_divida_mun(B: Base, m: dict) -> str:
                 f'com alerta em {nf(DIVIDA_ALERTA, 0)}%: a cidade está {faixa}.')
         k = "down" if pct > DIVIDA_ALERTA else "flat"
         chip = f'<span class="chg {k}">● limite: {nf(DIVIDA_LIMITE, 0)}%</span>'
-    pct_txt = (nf(pct, 1) + "%") if dcl > 0 else "0%"
+    pct_txt = nf(pct, 1) + "%"   # negativa quando o caixa é maior que a dívida (o RGF publica assim)
+    v_dcl, u_dcl = brl_partes(abs(dcl))
+    hab = abs(dcl) / m["pop"]
     tiles = [tile("Dívida total", *brl_partes(dc), f'<span class="chg flat">● R$ {nf(dc / m["pop"], 0)} por habitante</span>', "r"),
-             tile("Dívida líquida (menos o caixa)", *(brl_partes(dcl) if dcl > 0 else ("R$ 0", "")),
-                  f'<span class="chg flat">● R$ {nf(max(dcl, 0) / m["pop"], 0)} por habitante</span>', "k"),
+             tile("Dívida líquida (menos o caixa)", ("−" if dcl < 0 else "") + v_dcl, u_dcl,
+                  f'<span class="chg flat">● {"−" if dcl < 0 and round(hab) else ""}R$ {nf(hab, 0)} por habitante</span>', "k"),
              tile("Dívida líquida / receita", pct_txt, "da receita corrente líquida", chip, "b")]
     w = min(max(pct, 0), 150) / 150 * 100
     cor = "var(--down)" if pct > DIVIDA_ALERTA else "var(--eco)"
