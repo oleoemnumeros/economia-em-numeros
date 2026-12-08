@@ -1,8 +1,404 @@
 {
- "arquivos": [],
+ "arquivos": [
+  {
+   "caminho": "direto",
+   "mes": "2026-09",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "a43f61b/download/transferenciamensalmunicipios202610.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2026-08",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "21e4acf/download/transferenciamensalmunicipios202609.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2026-07",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "46d4bcb/download/transferenciamensalmunicipios202608.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2026-06",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "8d27a80/download/transferenciamensalmunicipios202607.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2026-05",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "3ffe0cd/download/transferenciamensalmunicipios202606.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2026-04",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "77798f6/download/transferenciamensalmunicipios202605.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2026-03",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "9e9c151/download/transferenciamensalmunicipios202604.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2026-02",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "3968836/download/transferenciamensalmunicipios202603.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2026-01",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "d38256c/download/transferenciamensalmunicipios202602.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2025-12",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "678c460/download/transferenciamensalmunicipios202512.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2025-11",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "660c21a/download/transferenciamensalmunicipios202512.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2025-10",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "f640df4/download/transferenciamensalmunicipios202511.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2025-09",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "be982df/download/transferenciamensalmunicipios202510.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2025-02",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "147cb53/download/transferenciamensalmunicipios202502.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2025-03",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "a60beb3/download/transferenciamensalmunicipios202503.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2025-04",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "2603244/download/transferenciamensalmunicipios202504.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2025-05",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "2672fb1/download/transferenciamensalmunicipios202505.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2025-06",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "d1878b8/download/transferenciamensalmunicipios202506.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2025-07",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "5d23df9/download/transferenciamensalmunicipios202507.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2025-08",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "baf1a4e/download/transferenciamensalmunicipios202509.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2025-01",
+   "municipios": 5570,
+   "ufs": 27,
+   "url": "2770ff1/download/transferenciamensalmunicipios202501.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2023-03",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "03f852055a4/download/transferenciamensalmunicipios202303.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2024-12",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "ce6c3c8/download/transferenciamensalmunicipios202412.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2024-11",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "0fd5310/download/transferenciamensalmunicipios202412.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2024-10",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "2390e8e/download/transferenciamensalmunicipios202411.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2024-09",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "d4c33e4/download/transferenciamensalmunicipios202410.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2024-08",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "d70207b/download/transferenciamensalmunicipios202409.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2024-07",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "c736efa/download/transferenciamensalmunicipios202408.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2024-06",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "44172fa/download/transferenciamensalmunicipios202407.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2024-05",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "526d126/download/transferenciamensalmunicipios202406.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2024-04",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "411e96d/download/transferenciamensalmunicipios202405.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2024-03",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "71ec370/download/transferenciamensalmunicipios202404.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2024-02",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "67361c9/download/transferenciamensalmunicipios202403.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2024-01",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "73bdd24/download/transferenciamensalmunicipios202402.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2023-12",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "9d37c40/download/transferenciamensalmunicipios202312.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2023-11",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "a03de7d/download/transferenciamensalmunicipios202312.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2023-10",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "4d94e12/download/transferenciamensalmunicipios202311.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2023-09",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "3a1e8aa/download/transferenciamensalmunicipios202310.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2023-08",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "e2baa36/download/transferenciamensalmunicipios202309.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2023-07",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "ae67932/download/transferenciamensalmunicipios202308.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2023-06",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "970bef2/download/transferenciamensalmunicipios202307.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2023-05",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "36bfdd9/download/transferenciamensalmunicipios202306.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2023-04",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "3a0a6ee/download/transferenciamensalmunicipios202305.csv.csv"
+  },
+  {
+   "ignorado": "outro arquivo do mês é mais completo ou mais novo",
+   "mes": "2023-03",
+   "ufs": 27,
+   "url": "454a238/download/transferenciamensalmunicipios202304.csv.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2023-03",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "454a238/download/transferenciamensalmunicipios202304.csv.csv"
+  },
+  {
+   "ignorado": "outro arquivo do mês é mais completo ou mais novo",
+   "mes": "2023-03",
+   "ufs": 27,
+   "url": "3d7e5b176a2/download/transferenciamensalmunicipios202303.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2023-03",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "3d7e5b176a2/download/transferenciamensalmunicipios202303.csv"
+  },
+  {
+   "caminho": "direto",
+   "mes": "2023-02",
+   "municipios": 5569,
+   "ufs": 27,
+   "url": "586576c0bd4/download/transferenciamensalmunicipios202302.csv"
+  }
+ ],
  "caminho_ckan": "direto",
- "contagens": {},
+ "contagens": {
+  "parecido:AL|Major Izidoro->2704401": 746,
+  "parecido:BA|Araças->2902054": 769,
+  "parecido:BA|Iuiú->2917334": 694,
+  "parecido:BA|Muquém de São Francisco->2922250": 762,
+  "parecido:BA|Santa Teresinha->2928505": 782,
+  "parecido:CE|Acarapé->2300150": 727,
+  "parecido:ES|Atilio Vivacqua->3200706": 715,
+  "parecido:ES|Marataizes->3203320": 720,
+  "parecido:GO|São João DAliança->5220009": 685,
+  "parecido:MA|Olho DÁgua das Cunhãs->2107407": 733,
+  "parecido:MG|Barão de Monte Alto->3105509": 632,
+  "parecido:MG|Olhos-DÁgua->3145455": 627,
+  "parecido:MG|São Thomé das Letras->3165206": 665,
+  "parecido:MS|Amambaí->5000609": 646,
+  "parecido:MT|Figueirópolis DOeste->5103809": 654,
+  "parecido:MT|Lambari DOeste->5105234": 644,
+  "parecido:MT|Mirassol DOeste->5105622": 651,
+  "parecido:MT|Santo Antônio do Leverger->5107800": 655,
+  "parecido:PA|Eldorado dos Carajás->1502954": 759,
+  "parecido:PA|Pau DArco->1505551": 701,
+  "parecido:PA|Santa Isabel do Pará->1506500": 711,
+  "parecido:PB|Mãe DÁgua->2508703": 626,
+  "parecido:PB|Olho DÁgua->2510402": 654,
+  "parecido:PB|Quixabá->2512606": 624,
+  "parecido:PE|Belém de São Francisco->2601607": 732,
+  "parecido:PE|Iguaraci->2606903": 683,
+  "parecido:PE|Lagoa do Itaenga->2608503": 694,
+  "parecido:PE|Quixabá->2611533": 681,
+  "parecido:PE|São Vicente Ferrer->2613800": 686,
+  "parecido:PI|Barra DAlcântara->2201176": 713,
+  "parecido:PI|Capitão Gervásio de Oliveira->2202455": 730,
+  "parecido:PI|Massâpe do Piauí->2206050": 670,
+  "parecido:PI|Olho DÁgua do Piauí->2207108": 725,
+  "parecido:PR|Diamante DOeste->4107157": 661,
+  "parecido:PR|Itapejara DOeste->4111209": 650,
+  "parecido:PR|Pérola DOeste->4119004": 647,
+  "parecido:PR|São Jorge DOeste->4125209": 696,
+  "parecido:RJ|Trajano de Morais->3305901": 716,
+  "parecido:RN|Olho-DÁgua do Borges->2408409": 678,
+  "parecido:RO|Alta Floresta DOeste->1100015": 671,
+  "parecido:RO|Alvorada DOeste->1100346": 648,
+  "parecido:RO|Espigão DOeste->1100098": 631,
+  "parecido:RO|Machadinho DOeste->1100130": 675,
+  "parecido:RS|Pântano Grande->4313953": 648,
+  "parecido:RS|Santana do Livramento->4317103": 657,
+  "parecido:SC|Herval DOeste->4206702": 676,
+  "parecido:SC|Lauro Muller->4209607": 670,
+  "parecido:SC|Presidente Castelo Branco->4213906": 637,
+  "parecido:SC|São Cristovão do Sul->4216057": 677,
+  "parecido:SE|Amparo de São Francisco->2800100": 626,
+  "parecido:SE|Itaporanga DAjuda->2803203": 727,
+  "parecido:SP|Aparecida DOeste->3502606": 665,
+  "parecido:SP|Itaóca->3522158": 696,
+  "parecido:SP|Palmeira DOeste->3535200": 710,
+  "parecido:SP|Santa Bárbara DOeste->3545803": 629,
+  "parecido:SP|Santa Clara DOeste->3546108": 701,
+  "parecido:SP|Santa Rita DOeste->3547403": 681,
+  "parecido:SP|Santo Antônio do Aracangua->3548054": 706,
+  "parecido:SP|São Luís do Paraitinga->3550001": 694,
+  "parecido:TO|Pau DArco->1716307": 638
+ },
  "erros": [],
- "fim": "2026-12-07T12:35:24",
- "inicio": "2026-12-07T12:35:22"
+ "fim": "2026-12-08T09:12:32",
+ "inicio": "2026-12-08T09:04:30"
 }
