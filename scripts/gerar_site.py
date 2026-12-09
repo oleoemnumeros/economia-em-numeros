@@ -3582,6 +3582,54 @@ SAL_FORA_CLT = {
 }
 
 
+# Carreiras públicas em que a busca quer o salário do cargo, não a mediana do Caged (Search Console, dez/2026):
+# a página abre com o valor oficial, com fonte e data, e a mediana CLT vira dado secundário. Revisar quando houver reajuste.
+_L15167 = "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15167.htm"
+_JF_2026_07 = ("https://static.trf2.jus.br/nas-internet/documento/transparencia/gestao-de-pessoas/estrutura-remuneratoria/"
+               "sjrj/2026/estrutura-remuneratoria-sjrj-2026-07.pdf")
+SAL_OFICIAL = {
+    "010215": {
+        "titulo": "Soldo de oficial da Marinha em 2026",
+        "lede": ("Na Marinha, o <strong>soldo de oficial vai de R$ 8.179 (segundo-tenente) a R$ 12.505 (capitão de mar e guerra)</strong> desde janeiro de 2026; "
+                 "almirantes chegam a R$ 14.711. O soldo é a base: com os adicionais, a remuneração bruta fica acima dele. "
+                 "Nos concursos de 2026 para oficial, a Marinha informou remuneração de R$ 9.663,60 já durante o curso de formação."),
+        "cabs": ["Posto", "Soldo"],
+        "linhas": [["Guarda-marinha (em formação)", "R$ 7.988"], ["Segundo-tenente", "R$ 8.179"], ["Primeiro-tenente", "R$ 9.004"],
+                   ["Capitão-tenente", "R$ 9.976"], ["Capitão de corveta", "R$ 12.108"], ["Capitão de fragata", "R$ 12.285"],
+                   ["Capitão de mar e guerra", "R$ 12.505"], ["Contra-almirante", "R$ 13.639"], ["Vice-almirante", "R$ 14.100"],
+                   ["Almirante de esquadra", "R$ 14.711"]],
+        "texto": ("<p>Soldo mensal bruto, igual nas três Forças (o primeiro-tenente da Marinha recebe o mesmo soldo do primeiro-tenente do Exército e da Aeronáutica). "
+                  "Sobre ele incidem adicionais previstos em lei: o adicional militar, que varia com o círculo hierárquico, o de habilitação, que sobe com os cursos feitos na carreira, "
+                  "e o de disponibilidade militar, que cresce com o posto. Por isso a remuneração de quem já está no posto é maior que o soldo da tabela.</p>"),
+        "fonte": (f'Fonte: <a href="{_L15167}" rel="noopener">Lei nº 15.167, de 17 de julho de 2025</a> (Anexo VI da Lei nº 13.954/2019), valores a partir de 1º de janeiro de 2026; '
+                  "remuneração do curso de formação: editais dos concursos de 2026 da Marinha para o Quadro Técnico e o Corpo de Saúde. Conferido em dezembro de 2026."),
+    },
+    "351425": {
+        "titulo": "Salário de oficial de justiça concursado em 2026",
+        "lede": ("O oficial de justiça é servidor concursado e o salário depende do tribunal. Na Justiça Federal, o <strong>Oficial de Justiça Avaliador Federal começa com "
+                 "R$ 18.380 brutos por mês e chega a R$ 27.598 no fim da carreira</strong> (tabela de julho de 2026). No Tribunal de Justiça de São Paulo, o maior do país, "
+                 "o salário inicial é de R$ 10.276."),
+        "cabs": ["Tribunal e momento da carreira", "Salário bruto"],
+        "linhas": [["Justiça Federal, início (classe A, padrão 1)", "R$ 18.380"], ["Justiça Federal, fim (classe C, padrão 13)", "R$ 27.598"],
+                   ["Tribunal de Justiça de São Paulo, início", "R$ 10.276"]],
+        "texto": ("<p>Na Justiça Federal (e nos demais tribunais da União, como os do Trabalho), o oficial de justiça é Analista Judiciário com a especialidade de Oficial de Justiça Avaliador Federal. "
+                  "O salário soma o vencimento básico (R$ 6.683,70 no início), a Gratificação Judiciária (140% do vencimento) e a Gratificação de Atividade Externa (35% do vencimento), "
+                  "paga só a quem cumpre mandados. Nos tribunais estaduais cada estado tem a sua lei, e o valor muda bastante de um para outro. "
+                  "Benefícios como auxílio-alimentação e auxílio-saúde ficam fora dos valores da tabela.</p>"),
+        "fonte": (f'Fontes: <a href="{_JF_2026_07}" rel="noopener">tabela de remuneração do Conselho e da Justiça Federal, julho de 2026</a> '
+                  "(Lei nº 15.293/2025; Gratificação de Atividade Externa: Lei nº 11.416/2006, art. 16); "
+                  "Tribunal de Justiça de São Paulo: Edital nº 01/2026 do concurso de Oficial de Justiça, retificado em 4 de novembro de 2026 (valor de março de 2026). Conferido em dezembro de 2026."),
+    },
+}
+
+
+def sal_oficial(c: str) -> str:
+    o = SAL_OFICIAL.get(c)
+    if not o:
+        return ""
+    return card(f'<h2>{o["titulo"]}</h2>' + tabela(o["cabs"], o["linhas"], ["l", "r"]) + o["texto"] + f'<p class="small">{o["fonte"]}</p>')
+
+
 def sal_variante(slug: str) -> str:
     """Variante do teste A/B de título das páginas de salário: fixa por página (mesmo endereço, mesma variante)."""
     import zlib
@@ -3640,7 +3688,18 @@ def pg_sal(B: Base, c: str) -> str:
     aviso = (card(f'<h2>Atenção: estes números são só das contratações com carteira assinada</h2><p>{esc(fora)} '
                   f'O Novo Caged registra apenas quem é contratado pela CLT, por isso os {nf(n, 0)} casos abaixo são uma parte pequena da profissão '
                   'e o valor não representa o salário típico de quem a exerce.</p>') if fora else "")
-    corpo = hero + aviso + tiles_ + (sal_fontes_publicas(c) if fora else "") + f'<div class="cols">{tu}{tc}</div>' + rel + nota
+    if c in SAL_OFICIAL:
+        # A página abre com o salário do cargo (lei ou tabela do tribunal); o número do Caged fica como dado secundário, logo abaixo.
+        hero = card(f'<span class="eyebrow">Salário · {esc(periodo)}</span><h1>Salário de {esc(sal_min(nome))}{clt}: R$ {nf(p50, 0)}</h1>'
+                    f'<p class="lede">{SAL_OFICIAL[c]["lede"]}</p>'
+                    f'<p class="small">Os R$ {nf(p50, 0)} do título são outra coisa: a mediana das {nf(n, 0)} contratações com carteira assinada registradas no '
+                    f'Novo Caged de {periodo}, que não incluem quem passou no concurso. Esses dados estão mais abaixo.</p>')
+        aviso = card('<h2>Contratações com carteira assinada (Novo Caged)</h2>'
+                     f'<p>{esc(fora)} Abaixo estão só as {nf(n, 0)} contratações pela CLT com este código de profissão: metade começou ganhando até '
+                     f'R$ {nf(p50, 0)}, e a faixa do meio vai de R$ {nf(p25, 0)} a R$ {nf(p75, 0)}. O valor não representa o salário de quem está no cargo.</p>')
+        corpo = hero + sal_oficial(c) + aviso + tiles_ + sal_fontes_publicas(c) + f'<div class="cols">{tu}{tc}</div>' + rel + nota
+    else:
+        corpo = hero + aviso + tiles_ + (sal_fontes_publicas(c) if fora else "") + f'<div class="cols">{tu}{tc}</div>' + rel + nota
     # Teste A/B de título (começou em 05/12/2026): metade das profissões, sorteada pelo endereço, usa a variante B,
     # no formato da busca ("quanto ganha um operador de caixa") e curta o bastante para não ser cortada no Google.
     # Medir no Search Console (Páginas, 28 dias, CTR e posição) separando por sal_variante(); manter a que ganhar.
