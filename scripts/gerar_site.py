@@ -245,6 +245,7 @@ class Base:
         self.balanca = dados.get("balanca") or None
         self.bf = bf_prepara(bf) if bf else None
         self.mun = mun_prepara(mun) if mun else None
+        self.pop_br = (sum(v for v in (mun.get("pop") or {}).values() if isinstance(v, (int, float))), mun.get("pop_ano")) if mun else (0, None)
         self.csvs = {}  # slug -> dados de cada gráfico (viram os arquivos /dados/<slug>.csv)
 
     # Atas, emprego ----------------------------------------------------------
@@ -324,6 +325,24 @@ class Base:
             ant = d.get(mes_antes(m, 12))
             res[chave] = {"mes": m, "v": v, "dif12": v - ant if ant is not None else None, "serie": serie}
         return res
+
+    def fis_reais(self) -> dict | None:
+        """A conta em reais por trás do % do PIB (R$ trilhões), no último mês com dívida bruta e PIB de 12 meses.
+        Juros em 12 meses = (nominal - primário), em % do PIB, vezes o PIB de 12 meses do mesmo mês."""
+        r = (self.fiscal or {}).get("reais") or {}
+        if not r.get("dbgg") or not r.get("pib12"):
+            return None
+        pib, dbgg, dlsp = dict(r["pib12"]), dict(r["dbgg"]), dict(r.get("dlsp") or [])
+        m = max(set(dbgg) & set(pib), default=None)
+        if not m:
+            return None
+        nom, pri = dict(self.fis("nominal")), dict(self.fis("primario"))
+        juros = (nom[m] - pri[m]) / 100 * pib[m] if m in nom and m in pri else None
+        pop, pop_ano = self.pop_br
+        return {"mes": m, "dbgg": dbgg[m] / 1e6, "pib": pib[m] / 1e6, "rel": dbgg[m] / pib[m] * 100,
+                "dlsp": dlsp[m] / 1e6 if m in dlsp else None, "juros": juros / 1e6 if juros is not None else None,
+                "juros_pct": (nom[m] - pri[m]) if juros is not None else None,
+                "hab": dbgg[m] * 1e6 / pop if pop > 150e6 else None, "pop_ano": pop_ano}
 
     def fis_resultado(self, chave: str) -> list:
         """Resultado fiscal com sinal 'natural': positivo = superávit, negativo = déficit."""
@@ -1641,7 +1660,32 @@ def pg_fiscal(B: Base) -> str:
             + ("" if dlsp["mes"] == dbgg["mes"] else f' em {mes_nome(dlsp["mes"])}') + ". "
             f'No resultado primário, o setor público consolidado teve <strong>{resultado_txt(prim["v"])}</strong> em 12 meses até {mes_nome(prim["mes"])}; '
             f'no nominal, que inclui os juros, {resultado_txt(nom["v"])}.')
+    R = B.fis_reais()
+    if R:
+        lede += (f' Em reais, a dívida bruta é de <strong>R$ {nf(R["dbgg"], 2)} trilhões</strong>, para um PIB de R$ {nf(R["pib"], 2)} trilhões '
+                 f'nos 12 meses até {mes_nome(R["mes"])}.')
     hero = card('<span class="eyebrow">Contas públicas</span><h1>Dívida pública e resultado fiscal do Brasil</h1>' f'<p class="lede">{lede}</p>')
+    conta = ""
+    if R:
+        ts = [tile(f'Dívida bruta · {mes_curtinho(R["mes"])}', f'R$ {nf(R["dbgg"], 2)}', "trilhões", "", "a"),
+              tile("PIB em 12 meses", f'R$ {nf(R["pib"], 2)}', "trilhões", "", "g"),
+              tile("Dívida ÷ PIB", nf(R["rel"], 1), "% do PIB", "", "b")]
+        if R["hab"]:
+            ts.append(tile("Por habitante", f'R$ {nf(R["hab"] / 1000, 1)}', "mil", "", "k"))
+        extra = []
+        if R["dlsp"] is not None:
+            extra.append(f'a dívida líquida, que desconta ativos como as reservas internacionais, é de R$ {nf(R["dlsp"], 2)} trilhões')
+        if R["juros"] is not None:
+            extra.append(f'os juros da dívida somaram R$ {nf(R["juros"], 2)} trilhão' + ("" if R["juros"] < 2 else "ões")
+                         + f' em 12 meses ({pct(R["juros_pct"], 1)} do PIB)')
+        hab = (f' Dividida pela população estimada pelo IBGE para {R["pop_ano"]}, dá R$ {nf(R["hab"] / 1000, 1)} mil por habitante.'
+               if R["hab"] and R["pop_ano"] else "")
+        conta = card(cab("A dívida em reais", f'<span class="src">{mes_nome(R["mes"])}</span>') + f'<div class="tiles conta-reais">{"".join(ts)}</div>'   # classe extra: a caixa "Temas para postar" segue presa aos quadros de % do PIB
+                     + f'<p>O percentual é esta conta: R$ {nf(R["dbgg"], 2)} trilhões de dívida bruta divididos por R$ {nf(R["pib"], 2)} trilhões de PIB '
+                       f'(a soma dos últimos 12 meses) dão {pct(R["rel"], 1)}.{hab}'
+                     + (" No mesmo mês, " + "; ".join(extra) + "." if extra else "") + "</p>"
+                     + '<span class="src">Fonte: Banco Central do Brasil, saldos da dívida em reais (SGS 13761 e 4478) e PIB acumulado em 12 meses (SGS 4382); '
+                       'juros: resultado nominal menos primário, em % do PIB, aplicado ao PIB de 12 meses; população: IBGE.</span>')
 
     def tl(rot, d, un, cor, resultado=False):
         extra = chg(d["dif12"], 1, " p.p.", " em 12 meses") if d["dif12"] is not None else ""
@@ -1693,7 +1737,7 @@ def pg_fiscal(B: Base) -> str:
                  "Os dois são somados em 12 meses e divididos pelo PIB do mesmo período, para comparar anos diferentes.</p>"
                  "<p>Os números vêm do Banco Central, que divulga as estatísticas fiscais todo mês, com defasagem de cerca de um mês e meio a dois meses. "
                  "Este portal mostra dados e não opina sobre a política fiscal.</p>")
-    corpo = f'{hero}<div class="tiles">{"".join(tiles)}</div><div class="cols">{g1}{g2}</div>{linha}{texto}'
+    corpo = f'{hero}{conta}<div class="tiles">{"".join(tiles)}</div><div class="cols">{g1}{g2}</div>{linha}{texto}'
     return pagina(B, "/contas-publicas/", f"Contas públicas: dívida bruta de {pct(dbgg['v'], 1)} do PIB e resultado fiscal em 12 meses",
                   f"Dívida bruta de {pct(dbgg['v'], 1)} do PIB em {mes_nome(dbgg['mes'])} e {resultado_txt(prim['v'])} no resultado primário em 12 meses. "
                   "Dívida líquida, resultado nominal e projeções do Focus, com dados do Banco Central.",

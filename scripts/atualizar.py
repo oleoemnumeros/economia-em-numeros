@@ -572,7 +572,46 @@ def fiscal():
             raise RuntimeError(f"SGS {cod} ({desc}) fora do esperado ({len(serie)} meses, faixa {lo} a {hi}); últimas leituras: {[(d.isoformat(), v) for d, v in serie[-3:]]}")
         out[chave] = [[d.strftime("%Y-%m"), v] for d, v in serie]
         debug["avisos"].append(f"Fiscal {chave} (SGS {cod}, {desc}): últimas leituras {out[chave][-3:]}")
+    try:
+        reais = fiscal_reais(out)
+        if reais:
+            out["reais"] = reais
+    except Exception as e:  # opcional: sem os valores em reais, a página segue só com % do PIB
+        debug["avisos"].append(f"Fiscal em reais: não entrou ({e})")
     return out
+
+
+FISCAL_REAIS = (  # chave, código SGS, descrição (saldos em R$ milhões)
+    ("pib12", 4382, "PIB acumulado nos últimos 12 meses, valores correntes, R$ milhões"),
+    ("dbgg", 13761, "dívida bruta do governo geral, saldo em R$ milhões"),
+    ("dlsp", 4478, "dívida líquida do setor público, saldo em R$ milhões"),
+)
+
+
+def fiscal_reais(pct: dict) -> dict:
+    """Dívida e PIB em reais (R$ milhões), para mostrar a conta por trás do '% do PIB'. Cada dívida só entra se,
+    dividida pelo PIB de 12 meses, bater com a série em % do PIB do próprio BC (diferença de até 0,5 p.p. nos últimos
+    12 meses): isso pega código errado do SGS ou mudança de unidade."""
+    serie = {}
+    for chave, cod, desc in FISCAL_REAIS:
+        s_ = sgs(cod, dt.date(2015, 1, 1))
+        serie[chave] = {d.strftime("%Y-%m"): v for d, v in s_}
+    pib = serie["pib12"]
+    ult = max(pib)
+    if not 5e6 <= pib[ult] <= 40e6:
+        raise RuntimeError(f"PIB de 12 meses fora do esperado: {ult} {pib[ult]} (R$ milhões)")
+    out = {"pib12": sorted([m, v] for m, v in pib.items())}
+    for chave in ("dbgg", "dlsp"):
+        p_ = dict(pct[chave])
+        comuns = sorted(set(serie[chave]) & set(pib) & set(p_))[-12:]
+        difs = [abs(serie[chave][m] / pib[m] * 100 - p_[m]) for m in comuns]
+        if len(comuns) < 6 or max(difs) > 0.5:
+            debug["avisos"].append(f"Fiscal em reais: {chave} recusada (divida/PIB não bate com o % do BC; maior diferença "
+                                   f"{max(difs) if difs else None} p.p. em {len(comuns)} meses)")
+            continue
+        out[chave] = sorted([m, v] for m, v in serie[chave].items())
+        debug["avisos"].append(f"Fiscal em reais {chave}: últimas leituras {out[chave][-2:]}; PIB 12m {out['pib12'][-1]}; maior diferença {max(difs):.2f} p.p.")
+    return out if len(out) > 1 else {}
 
 
 CREDITO = (  # chave, código SGS, faixa plausível, descrição

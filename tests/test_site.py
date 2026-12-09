@@ -737,6 +737,25 @@ class TestContasPublicas(unittest.TestCase):
             self.assertNotIn("em setembro de 2026. No resultado", lede)
             self.assertIn("setor público, em <strong>", lede)
 
+    def test_divida_em_reais(self):
+        self.assertNotIn("A dívida em reais", self.t)          # sem os saldos em reais, a página fica só com % do PIB
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            dados = json.loads(self.dados.read_text(encoding="utf-8"))
+            f = dados["fiscal"]
+            pib = [[m, 13_000_000.0] for m, _ in f["dbgg"]]
+            f["reais"] = {"pib12": pib, "dbgg": [[m, v / 100 * 13_000_000.0] for m, v in f["dbgg"]],
+                          "dlsp": [[m, v / 100 * 13_000_000.0] for m, v in f["dlsp"]]}
+            (d / "dados.json").write_text(json.dumps(dados), encoding="utf-8")
+            g.gerar(d / "dados.json", d / "docs")
+            t = (d / "docs" / "contas-publicas" / "index.html").read_text(encoding="utf-8")
+            pct_bruta = f["dbgg"][-1][1]
+            self.assertIn("A dívida em reais", t)
+            self.assertIn("PIB de R$ 13,00 trilhões", t)
+            self.assertIn(f"R$ {g.nf(pct_bruta * 0.13, 2)} trilhões de dívida bruta", t)
+            self.assertIn(f"dão {g.pct(pct_bruta, 1)}", t)
+            self.assertNotIn("dívida líquida, que desconta", t)   # dívida líquida ainda sem o mês da bruta: não mistura meses
+
     def test_sinal_do_resultado_fiscal(self):
         # no exemplo, a NFSP do Banco Central vem positiva (0,75) e significa déficit
         self.assertTrue(g.NFSP_POSITIVO_E_DEFICIT)

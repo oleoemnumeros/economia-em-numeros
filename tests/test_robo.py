@@ -212,7 +212,7 @@ class TestAtividadeECambio(unittest.TestCase):
             out = r.fiscal()
         self.assertEqual(set(out), {"dbgg", "dlsp", "primario", "nominal"})
         self.assertEqual(out["dbgg"][0][0], "2015-01")
-        self.assertEqual(len([a for a in dbg["avisos"] if a.startswith("Fiscal")]), 4)
+        self.assertEqual(len([a for a in dbg["avisos"] if a.startswith("Fiscal") and "em reais" not in a]), 4)
         # dívida em R$ bilhões (e não em % do PIB) deve ser recusada
         with mock.patch.object(r, "sgs", lambda cod, ini: [(d, 6_000_000.0 + k) for d, k in meses]), mock.patch.object(r, "debug", {"avisos": [], "erros": []}):
             with self.assertRaises(RuntimeError):
@@ -221,6 +221,23 @@ class TestAtividadeECambio(unittest.TestCase):
         with mock.patch.object(r, "sgs", lambda cod, ini: [(d, faixa[cod]) for d, _ in meses[:10]]), mock.patch.object(r, "debug", {"avisos": [], "erros": []}):
             with self.assertRaises(RuntimeError):
                 r.fiscal()
+
+    def test_fiscal_em_reais_confere_com_o_percentual(self):
+        faixa = {13762: 78.0, 4513: 62.0, 5793: 0.6, 5727: 7.5}
+        meses = [(dt.date(2015 + (k // 12), k % 12 + 1, 1), k) for k in range(138)]
+
+        def sgs(cod, ini):
+            if cod == 4382:
+                return [(d, 13_000_000.0) for d, _ in meses]
+            if cod == 13761:                     # bate com o % do PIB
+                return [(d, (78.0 + k / 100) / 100 * 13_000_000.0) for d, k in meses]
+            if cod == 4478:                      # unidade errada: recusada
+                return [(d, 62.0 + k / 100) for d, k in meses]
+            return [(d, faixa[cod] + k / 100) for d, k in meses]
+        with mock.patch.object(r, "sgs", sgs), mock.patch.object(r, "debug", {"avisos": [], "erros": []}) as dbg:
+            out = r.fiscal()
+        self.assertEqual(set(out["reais"]), {"pib12", "dbgg"})
+        self.assertTrue(any("dlsp recusada" in a for a in dbg["avisos"]))
 
     def _linhas_pib(self, vars_=("6561", "6563", "6564")):
         cab = {"NC": "Nível Territorial (Código)", "NN": "Nível Territorial", "MC": "Unidade de Medida (Código)", "MN": "Unidade de Medida", "V": "Valor",
