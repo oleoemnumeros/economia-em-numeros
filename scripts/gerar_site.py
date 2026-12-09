@@ -1325,7 +1325,7 @@ def pg_inicio(B: Base) -> str:
                 '<p class="lede">Os principais indicadores da economia brasileira em um só lugar, direto das fontes oficiais: '
                 f"a <strong>Selic está em {pct(B.selic, 2)} ao ano</strong> e a inflação em 12 meses é de <strong>{pct(B.ipca_12[ref], 2)}</strong> ({mes_nome(ref)}). "
                 "Sem cadastro e sem opinião: só o número, a fonte e a data.</p>"
-                '<p><a class="ir" href="/sumario/">Não sabe por onde começar? Veja o que tem em cada aba →</a></p>')
+                '<p><a class="ir" href="/sumario/">Não sabe por onde começar? Veja o que tem em cada aba</a></p>')
     sel19 = [(d, v) for d, v in B.mud if d >= dt.date(2019, 1, 1)] or B.mud
     selic = grafico(B, "selic-meta", "Taxa Selic (meta do Copom) desde 2019", F_SELIC,
                     svg_degraus(sel19, B.hoje, "Gráfico em degraus da meta da taxa Selic desde 2019", unidade="% ao ano"),
@@ -1341,12 +1341,56 @@ def pg_inicio(B: Base) -> str:
     calc = card('<span class="eyebrow">Ferramenta</span><h2>Calculadora de correção pelo IPCA</h2>'
                 '<p class="small">Quanto R$ 1.000 de alguns anos atrás valem hoje? Corrija qualquer valor pela inflação oficial, mês a mês, desde 2000.</p>'
                 '<p><a href="/calculadora/">Abrir a calculadora →</a></p>')
-    mais = [x for x in (card_comp_inicio(B), card_atividade_inicio(B), card_ibge_inicio(B), card_emprego_inicio(B), card_bf_inicio(B), card_credito_inicio(B), card_cambio_inicio(B), card_externo_inicio(B), card_fiscal_inicio(B), card_mun_inicio(B)) if x]
+    mais = [x for x in (card_comp_inicio(B), card_atividade_inicio(B), card_ibge_inicio(B), card_emprego_inicio(B), card_bf_inicio(B), card_credito_inicio(B), card_externo_inicio(B), card_fiscal_inicio(B), card_mun_inicio(B)) if x]
     mais_html = "".join(f'<div class="cols">{"".join(mais[k:k + 2])}</div>' if len(mais[k:k + 2]) == 2 else mais[k] for k in range(0, len(mais), 2))
-    corpo = f'{hero}<div class="tiles">{"".join(tiles)}</div>{resumos_home(B)}<div class="two">{selic}{card_copom(B)}</div>{linha2}{mais_html}{calc}'
+    corpo = f'{hero}<div class="tiles">{"".join(tiles)}</div>{bloco_procurados(B)}{resumos_home(B)}<div class="two">{selic}{card_copom(B)}</div>{linha2}{mais_html}{calc}'
     return pagina(B, "/", "Economia em Números: Selic, inflação (IPCA) e Copom em dados oficiais",
                   f"Selic em {pct(B.selic, 2)} ao ano e IPCA de {pct(B.ipca_12[ref], 2)} em 12 meses. Juros, inflação por região, calendário do Copom e expectativas do Focus, com fonte e data.",
                   corpo)
+
+
+def bloco_procurados(B: Base) -> str:
+    """Os quatro temas mais buscados do portal logo no topo da home, cada um com o número principal e o link."""
+    cards = []
+    F = getattr(B, "fpm", None)
+    if F and F.get("ult"):
+        ult = F["ult"]
+        prox = next(iter(fpm_datas(B.hoje, 1)), None)
+        cards.append(card(f'<span class="eyebrow">FPM · {mes_curto(ult)}</span><h2>Quanto sua cidade recebe de FPM</h2>'
+                          f'<p>Em {mes_nome(ult)}, a União repassou <strong>{brl_abrev(F["br"][ult])}</strong> do Fundo de Participação dos Municípios às prefeituras.'
+                          + (f' O próximo crédito está previsto para <strong>{data_br(prox)}</strong>.' if prox else "") + '</p>'
+                          f'<p><a href="{FPM_URL}">Buscar sua cidade e ver os repasses →</a></p>'))
+    if B.tem_cambio:
+        c = B.cambio_stats()
+        txt = f'No fechamento de {data_br(c["data"])}, o dólar comercial fechou em <strong>R$ {nf(c["ult"], 2)}</strong> na venda.'
+        if c["a12"] is not None:
+            txt += f' Em 12 meses, {verbo_var(c["a12"], 1, "subiu", "caiu")}.'
+        cards.append(card(f'<span class="eyebrow">Câmbio</span><h2>Dólar hoje em reais</h2><p>{txt}</p>'
+                          '<p><a href="/cambio/">Ver o histórico e as projeções do mercado →</a></p>'))
+    S = getattr(B, "sal", None)
+    if S and S.get("br"):
+        br = S["br"]
+        top = sorted(br, key=lambda c: -br[c][0])[:3]
+        itens = "".join(f'<li><a href="{sal_url(S, c)}">{esc(sal_nome(S, c))}</a>: R$ {nf(br[c][2], 0)}</li>' for c in top)
+        cards.append(card(f'<span class="eyebrow">Salários · Novo Caged</span><h2>Quanto paga cada profissão</h2>'
+                          f'<p>Salário de contratação de <strong>{nf(len(br), 0)} profissões</strong>, por estado e cidade. As que mais contratam (salário mediano):</p>'
+                          f'<ul class="plain">{itens}</ul><p><a href="{SAL_URL}">Buscar uma profissão →</a></p>'))
+    J = getattr(B, "juros", None)
+    if J:
+        ep = J["mods"].get("emprestimo-pessoal")
+        g = sorted(_grandes_da(ep), key=lambda x: x["am"]) if ep else []
+        txt = (f'No empréstimo pessoal, o mais barato entre os grandes bancos é o <strong>{esc(g[0]["banco"])}</strong> ({_pct(g[0]["am"])} ao mês) '
+               f'e o mais caro, o <strong>{esc(g[-1]["banco"])}</strong> ({_pct(g[-1]["am"])}).') if len(g) > 1 else \
+              "Quanto cada banco cobra no empréstimo pessoal, consignado, cartão, cheque especial e financiamento."
+        chips = "".join(f'<a class="chip" href="{JUROS_URL}{s_}/">{esc(J["mods"][s_]["nome"])}</a>'
+                        for s_ in ("consignado-inss", "financiamento-de-veiculos") if s_ in J["mods"])
+        cards.append(card(f'<span class="eyebrow">Juros dos bancos · {esc(J["periodo"])}</span><h2>Qual banco cobra menos juros</h2><p>{txt}</p>'
+                          + (f'<div class="chips">{chips}</div>' if chips else "")
+                          + f'<p><a href="{JUROS_URL}">Comparar os bancos →</a></p>'))
+    if not cards:
+        return ""
+    pares = "".join(f'<div class="cols">{"".join(cards[k:k + 2])}</div>' if len(cards[k:k + 2]) == 2 else cards[k] for k in range(0, len(cards), 2))
+    return f'<h2 class="secao-titulo">Os mais procurados</h2>{pares}'
 
 
 def decisao_frase(u: dict) -> str:
@@ -2912,7 +2956,7 @@ def pg_bf(B: Base) -> str:
     texto = card(bf_texto(B) + f'<p class="small">População estimada pelo IBGE para {esc(x["pop_ano"])}. Todos os números por município e mês estão em <a href="/dados/bolsa-familia-municipios.csv" download>um arquivo CSV</a>.</p>')
     pa, pm = bf_proximo(B.hoje)
     atalho = (f'<p class="destaque-link"><a class="ir" href="{BF_CAL_URL}">Quando cai o Bolsa Família de {MESES[pm - 1]}? '
-              f'Veja o calendário pelo final do NIS →</a></p>')
+              f'Veja o calendário pelo final do NIS</a></p>')
     corpo = f'{hero}{atalho}<div class="tiles">{"".join(tiles)}</div>{bf_busca_html(B)}{colunas([fam, val, med, top])}{tab_uf}{colunas([top2, texto])}'
     return pagina(B, "/bolsa-familia/", f"Bolsa Família por município: {milh(u['f'] / 1e6)} de famílias em {mes_nome(ult)}",
                   f"{milh(u['f'] / 1e6)} de famílias receberam o Bolsa Família em {mes_nome(ult)}, com repasse de {brl_abrev(u['v'])}. Busque o seu município e veja famílias, valor repassado e benefício médio, com dados {x['dados_de']}.",
