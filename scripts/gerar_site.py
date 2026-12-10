@@ -1737,7 +1737,40 @@ def pg_fiscal(B: Base) -> str:
                  "Os dois são somados em 12 meses e divididos pelo PIB do mesmo período, para comparar anos diferentes.</p>"
                  "<p>Os números vêm do Banco Central, que divulga as estatísticas fiscais todo mês, com defasagem de cerca de um mês e meio a dois meses. "
                  "Este portal mostra dados e não opina sobre a política fiscal.</p>")
-    corpo = f'{hero}{conta}<div class="tiles">{"".join(tiles)}</div><div class="cols">{g1}{g2}</div>{linha}{texto}'
+    reais = ""
+    rr = (B.fiscal or {}).get("reais") or {}
+    if R and rr.get("dbgg") and rr.get("pib12"):
+        # Os dois em reais, lado a lado, com eixo a partir de zero: mostra se o % sobe porque a dívida acelera ou porque o PIB fraqueja.
+        dr, pr = {m: v / 1e6 for m, v in rr["dbgg"]}, {m: v / 1e6 for m, v in rr["pib12"]}
+        cm2 = sorted(set(dr) & set(pr))
+        ult, ant = cm2[-1], mes_antes(cm2[-1], 12)
+        g3 = grafico(B, "divida-bruta-reais", "Dívida bruta do governo geral (R$ trilhões)", "Banco Central do Brasil (SGS 13761)",
+                     svg_linhas([{"vals": [dr[m] for m in cm2], "cor": "a"}], [mes_curtinho(m) for m in cm2],
+                                "Gráfico da dívida bruta do governo geral em reais, em trilhões, mês a mês", zero=True, unidade="R$ trilhões"),
+                     ["Mês", "Dívida bruta (R$ trilhões)"], [(m, dr[m]) for m in cm2], "Contas públicas",
+                     ultimo=f"R$ {nf(dr[ult], 2)} trilhões ({mes_curto(ult)})",
+                     csv_cab=["Mês", "Dívida bruta do governo geral (R$ trilhões, saldo no fim do mês)"], csv_linhas=[(m, round(dr[m], 4)) for m in sorted(dr)])
+        g4 = grafico(B, "pib-12-meses-reais", "PIB em 12 meses (R$ trilhões)", "Banco Central do Brasil (SGS 4382)",
+                     svg_linhas([{"vals": [pr[m] for m in cm2], "cor": "b"}], [mes_curtinho(m) for m in cm2],
+                                "Gráfico do PIB acumulado em 12 meses em reais, em trilhões, mês a mês", zero=True, unidade="R$ trilhões"),
+                     ["Mês", "PIB em 12 meses (R$ trilhões)"], [(m, pr[m]) for m in cm2], "Contas públicas",
+                     ultimo=f"R$ {nf(pr[ult], 2)} trilhões ({mes_curto(ult)})",
+                     csv_cab=["Mês", "PIB acumulado nos últimos 12 meses (R$ trilhões, valores correntes)"], csv_linhas=[(m, round(pr[m], 4)) for m in sorted(pr)])
+        comp = ""
+        if ant in dr and ant in pr:
+            vd, vp = (dr[ult] / dr[ant] - 1) * 100, (pr[ult] / pr[ant] - 1) * 100
+            comp = (f'<p>Nos 12 meses até {mes_nome(ult)}, a dívida bruta passou de R$ {nf(dr[ant], 2)} trilhões para R$ {nf(dr[ult], 2)} trilhões '
+                    f'(<strong>{pct_sinal(vd, 1)}</strong>), e o PIB de 12 meses, de R$ {nf(pr[ant], 2)} trilhões para R$ {nf(pr[ult], 2)} trilhões '
+                    f'(<strong>{pct_sinal(vp, 1)}</strong>). '
+                    + ("Como a dívida cresceu mais rápido que o PIB, a relação subiu." if vd > vp + 0.05 else
+                       "Como o PIB cresceu mais rápido que a dívida, a relação caiu." if vp > vd + 0.05 else
+                       "Os dois cresceram no mesmo ritmo, e a relação ficou parada.") + "</p>")
+        reais = (card("<h2>Dívida e PIB em reais, mês a mês</h2>" + comp +
+                      '<p class="small">Os dois estão em valores correntes, sem descontar a inflação, por isso as duas linhas tendem a subir. '
+                      'O que decide a relação dívida/PIB é qual das duas sobe mais rápido. O PIB de cada mês é a soma dos 12 meses anteriores, '
+                      'o mesmo que o Banco Central usa para calcular o percentual.</p>')
+                 + f'<div class="cols">{g3}{g4}</div>')
+    corpo = f'{hero}{conta}<div class="tiles">{"".join(tiles)}</div><div class="cols">{g1}{g2}</div>{linha}{reais}{texto}'
     return pagina(B, "/contas-publicas/", f"Contas públicas: dívida bruta de {pct(dbgg['v'], 1)} do PIB e resultado fiscal em 12 meses",
                   f"Dívida bruta de {pct(dbgg['v'], 1)} do PIB em {mes_nome(dbgg['mes'])} e {resultado_txt(prim['v'])} no resultado primário em 12 meses. "
                   "Dívida líquida, resultado nominal e projeções do Focus, com dados do Banco Central.",

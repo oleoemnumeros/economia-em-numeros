@@ -755,6 +755,9 @@ class TestContasPublicas(unittest.TestCase):
             self.assertIn(f"R$ {g.nf(pct_bruta * 0.13, 2)} trilhões de dívida bruta", t)
             self.assertIn(f"dão {g.pct(pct_bruta, 1)}", t)
             self.assertNotIn("dívida líquida, que desconta", t)   # dívida líquida ainda sem o mês da bruta: não mistura meses
+            self.assertIn("Dívida bruta do governo geral (R$ trilhões)", t)
+            self.assertIn("PIB em 12 meses (R$ trilhões)", t)
+            self.assertIn("Como a dívida cresceu mais rápido que o PIB, a relação subiu.", t)   # no exemplo o PIB fica parado e a dívida sobe
 
     def test_sinal_do_resultado_fiscal(self):
         # no exemplo, a NFSP do Banco Central vem positiva (0,75) e significa déficit
