@@ -4039,6 +4039,7 @@ def fpm_prepara(pasta: Path, mun: dict | None, hoje: dt.date):
     serie, meses, parcelas = {}, [], set()
     extra1, outros, tot_outros = {}, {}, {}   # adicional de 1% por mês; outros repasses da União por mês e categoria
     atual = f"{hoje.year}-{hoje.month:02d}"
+    pub = {}   # mês -> data em que o Tesouro publicou o arquivo dele
     for arq in sorted(pasta.glob("*.json.gz")):
         try:
             ob = json.loads(gzip.decompress(arq.read_bytes()))
@@ -4047,6 +4048,7 @@ def fpm_prepara(pasta: Path, mun: dict | None, hoje: dt.date):
         ym = ob.get("mes") or arq.name[:7]
         if len(ob.get("ufs") or {}) < FPM_MIN_UFS:
             continue
+        pub[ym] = (ob.get("publicado") or "")[:10]
         tem = False
         for cod, parc in (ob.get("mun") or {}).items():
             c = cod if cod in mun["mun"] else cod6.get(cod[:6])
@@ -4091,7 +4093,7 @@ def fpm_prepara(pasta: Path, mun: dict | None, hoje: dt.date):
     ult = fechados[-1]
     ano = int(ult[:4])
     out = {"mun": {}, "meses": meses, "fechados": fechados, "ult": ult, "atual": atual if atual in meses else None, "parcelas": sorted(parcelas),
-           "br": {k: sum(s.get(k, [0, 0, 0, 0])[3] for s in serie.values()) for k in meses}}
+           "br": {k: sum(s.get(k, [0, 0, 0, 0])[3] for s in serie.values()) for k in meses}, "publicado": pub.get(ult, "")}
 
     def soma(s, ini, fim):
         return sum(v[3] for k, v in s.items() if ini <= k <= fim)
@@ -4307,6 +4309,29 @@ def fpm_indice(B: Base) -> str:
     return json.dumps(itens, ensure_ascii=False, separators=(",", ":"))
 
 
+def fpm_por_que_mes(F: dict, hoje: dt.date) -> str:
+    """Explica por que o último mês da página é aquele: o Tesouro publica um arquivo por mês, com o mês anterior,
+    e às vezes atrasa. Diz quando saiu o último arquivo e quais meses ainda faltam publicar."""
+    ult = F["ult"]
+    a, m = int(ult[:4]), int(ult[5:])
+    # o arquivo de cada mês costuma sair até o dia 10 do mês seguinte: depois disso, o mês anterior já era esperado
+    esp = (hoje.replace(day=1) - dt.timedelta(days=1)) if hoje.day > 10 else (hoje.replace(day=1) - dt.timedelta(days=1)).replace(day=1) - dt.timedelta(days=1)
+    faltam = []
+    while (a, m) < (esp.year, esp.month):
+        a, m = (a + 1, 1) if m == 12 else (a, m + 1)
+        faltam.append(MESES[m - 1])
+    pub = F.get("publicado") or ""
+    quando = f" O último arquivo saiu em {data_br(dt.date.fromisoformat(pub))}, com os dados de {MESES[int(ult[5:]) - 1]}." if pub else ""
+    if faltam:
+        lista = faltam[0] if len(faltam) == 1 else ", ".join(faltam[:-1]) + " e " + faltam[-1]
+        resto = (f" Os dados de {lista} ainda não foram publicados pelo Tesouro. "
+                 "Nosso robô confere todo dia e atualiza a página assim que o arquivo sair.")
+    else:
+        resto = " O arquivo de cada mês costuma sair no começo do mês seguinte; nosso robô confere todo dia."
+    return (f'<p class="small"><strong>Por que o último mês é {mes_nome(ult)}?</strong> Os valores por cidade vêm de um arquivo mensal do Tesouro Nacional, '
+            f'publicado depois que o mês termina.{quando}{resto} As datas dos próximos créditos estão no calendário abaixo.</p>')
+
+
 def pg_fpm(B: Base) -> str:
     F, x = B.fpm, B.mun
     ult, ano = F["ult"], F["ult"][:4]
@@ -4316,7 +4341,8 @@ def pg_fpm(B: Base) -> str:
     lede = (f'Em {mes_nome(ult)}, a União repassou <strong>{brl_abrev(br_u)}</strong> de FPM às prefeituras'
             + (f', {sinal((br_u / br_12 - 1) * 100, 1)}% em relação a {mes_nome(f"{int(ano) - 1}{ult[4:]}")}' if br_12 else "")
             + f'. Em {ano}, até {MESES[int(ult[5:]) - 1]}, foram {brl_abrev(ytd)}. Busque sua cidade para ver os repasses mês a mês e por decêndio.')
-    hero = card(f'<span class="eyebrow">FPM · {mes_curto(ult)}</span><h1>FPM por município: quanto cada cidade recebe</h1><p class="lede">{lede}</p>')
+    hero = card(f'<span class="eyebrow">FPM · {mes_curto(ult)}</span><h1>FPM por município: quanto cada cidade recebe</h1><p class="lede">{lede}</p>'
+                + fpm_por_que_mes(F, B.hoje))
     datas = fpm_datas(B.hoje, 6)
     prox1 = fpm_extra_proximo(B.hoje)
     cal = card(cab("Próximos repasses", '<span class="src">datas previstas</span>') +
