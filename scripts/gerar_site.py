@@ -4050,7 +4050,7 @@ def fpm_nota_lacunas(ms: list) -> str:
     return (f'<p class="small">Sem dado em {lista} de 2024: nos arquivos do Tesouro Nacional desses meses, o 3º decêndio do FPM veio zerado '
             f'para todos os municípios, e o Tesouro não republicou. Para o gráfico não mostrar uma queda que não aconteceu, esses meses ficam de fora. '
             f'Em parte deles, o 1º decêndio do mês seguinte veio maior que o normal, sinal de que o crédito caiu no começo do mês seguinte; '
-            f'por isso fevereiro, setembro, novembro e dezembro de 2024 podem aparecer um pouco acima do habitual.</p>')
+            f'por isso setembro e dezembro de 2024 aparecem acima do habitual.</p>')
 
 
 def fpm_prepara(pasta: Path, mun: dict | None, hoje: dt.date):
