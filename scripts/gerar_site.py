@@ -4035,6 +4035,24 @@ def _e_fpm(parcela: str) -> bool:
     return parcela.split("/")[0].strip().upper().startswith("FPM")
 
 
+FPM_LACUNAS_2024 = {"2024-01", "2024-02", "2024-08", "2024-10", "2024-11"}
+
+
+def fpm_nota_lacunas(ms: list) -> str:
+    """Nota sob o gráfico do FPM quando a janela mostrada cobre meses que ficaram de fora por defeito do arquivo do Tesouro."""
+    if not ms:
+        return ""
+    falta = sorted(k for k in FPM_LACUNAS_2024 if ms[0] < k < ms[-1] and k not in ms)
+    if not falta:
+        return ""
+    nomes = [MES_CURTO[int(k[5:]) - 1] for k in falta]
+    lista = (", ".join(nomes[:-1]) + " e " + nomes[-1]) if len(nomes) > 1 else nomes[0]
+    return (f'<p class="small">Sem dado em {lista} de 2024: nos arquivos do Tesouro Nacional desses meses, o 3º decêndio do FPM veio zerado '
+            f'para todos os municípios, e o Tesouro não republicou. Para o gráfico não mostrar uma queda que não aconteceu, esses meses ficam de fora. '
+            f'Em parte deles, o 1º decêndio do mês seguinte veio maior que o normal, sinal de que o crédito caiu no começo do mês seguinte; '
+            f'por isso fevereiro, setembro, novembro e dezembro de 2024 podem aparecer um pouco acima do habitual.</p>')
+
+
 def fpm_prepara(pasta: Path, mun: dict | None, hoje: dt.date):
     """data/transferencias/AAAA-MM.json.gz (scripts/fpm.py) -> FPM por município e mês, com os três decêndios.
     Conta como FPM as parcelas "FPM/..." e "FPM 1%/..."; "FUNDEB/FPM" fica de fora, porque é o Fundeb.
@@ -4206,6 +4224,10 @@ def pg_fpm_mun(B: Base, m: dict) -> str:
                 ["Mês", "1º decêndio (R$)", "2º decêndio (R$)", "3º decêndio (R$)", "Total do mês (R$)"], linhas, "FPM", casas=0,
                 nota=f'<p class="small">Soma dos três repasses de cada mês, nos últimos {len(ms)} meses. A tabela abre cada mês por decêndio.</p>',
                 ultimo=f"{brl_abrev(f['u'])} ({mes_curto(ult)})", csv_href="/dados/fpm-municipios.csv", csv_rotulo="Baixar CSV do FPM de todas as cidades")
+    nota = fpm_nota_lacunas(ms)
+    if nota:
+        i_ = g.rfind("</")
+        g = g[:i_] + nota + g[i_:]
     # decêndios dos meses mais recentes, com o mês em andamento quando já houver crédito
     rec = [k for k in F["meses"] if k in s][-4:][::-1]
     dec_rows = []
@@ -4368,6 +4390,10 @@ def pg_fpm(B: Base) -> str:
     g = grafico(B, "fpm-brasil", "FPM repassado a todos os municípios, mês a mês", F_FPM,
                 svg_barras([F["br"][k] / 1e9 for k in ms], [mes_curtinho(k) for k in ms], "FPM repassado aos municípios do Brasil por mês, em R$ bilhões", unidade="R$ bilhões"),
                 ["Mês", "FPM (R$)"], [(k, F["br"][k]) for k in ms], "FPM", casas=0, ultimo=f"{brl_abrev(br_u)} ({mes_curto(ult)})")
+    nota = fpm_nota_lacunas(ms)
+    if nota:   # dentro do quadro do gráfico, logo antes do fechamento
+        i = g.rfind("</")
+        g = g[:i] + nota + g[i:]
     top = F["fichas"][:30]
     linhas = [[f'<a href="{fpm_url(x["mun"][c])}">{esc(x["mun"][c]["nome"])}</a> ({x["mun"][c]["sigla"]})', brl_curto(F["mun"][c]["u"]),
                brl_curto(F["mun"][c]["t12"]), nf(F["mun"][c]["pc12"], 0) if F["mun"][c]["pc12"] else "–"] for c in top]
