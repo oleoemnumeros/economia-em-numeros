@@ -3303,6 +3303,12 @@ def pg_sobre(B: Base) -> str:
                  "<p>Um robô confere as fontes todos os dias e republica o site quando há dado novo. A data da última atualização aparece no alto de cada página.</p>"
                  "<h2>Sugestões e críticas</h2>"
                  '<p>Viu um erro ou tem uma ideia? <a href="/sugestoes/">Escreva para nós</a>: a mensagem chega por e-mail.</p>'
+                 "<h2>Citado por</h2>"
+                 '<p class="small">Sites que já usaram os números do Economia em Números:</p><ul>'
+                 '<li><a href="https://www.meucrc.com/post/quanto-ganha-um-contador-no-brasil-confira-os-sal%C3%A1rios-e-as-possibilidades-de-carreira" rel="noopener">Meu CRC</a>, quanto ganha um contador no Brasil</li>'
+                 '<li><a href="https://brasildotrecho.com.br/2026/12/menor-salario-motorista-de-onibus-brasil/" rel="noopener">Brasil do Trecho</a>, salário de contratação de motorista de ônibus por estado</li>'
+                 '<li><a href="https://eletropelautomacao.com.br/eletricista-industrial-marilena/" rel="noopener">Eletropel</a> (Paraná), composição do PIB dos municípios atendidos</li>'
+                 '</ul><p class="small">Para citar, cada página traz a fonte pronta para copiar, com o link.</p>'
                  "<h2>Importante</h2>"
                  '<div class="aviso">Este site mostra dados públicos e não é recomendação de investimento, de crédito ou aconselhamento financeiro. '
                  "Antes de decidir, confira sempre a fonte original.</div>"
