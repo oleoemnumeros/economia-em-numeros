@@ -1,7 +1,12 @@
 {
- "rodou": "2026-12-14T21:41:19+00:00",
+ "rodou": "2026-12-14T22:24:01+00:00",
  "clima_diag": {
   "normais": 223,
+  "linhas_rejeitadas": [
+   "('Normal Climatológica do Brasil 1991-2020', None, None)",
+   "('Precipitação Acumulada Mensal e Anual (mm)', None, None)",
+   "('Código ', 'Nome da Estação', 'UF')"
+  ],
   "com_chuva": 182,
   "coordenadas": 1325,
   "por_codigo": 64,
@@ -56,47 +61,21 @@
  "clima": {
   "estacoes": 135,
   "municipios_com_estacao": 1381,
-  "s": 6
+  "s": 8
  },
  "comex": {
-  "municipios": 3957,
+  "municipios": 3983,
   "nao_casados": [
-   "Arês - RN",
-   "Açu - RN",
-   "Belém de São Francisco - PE",
-   "Brasópolis - MG",
-   "Dona Eusébia - MG",
-   "Eldorado dos Carajás - PA",
-   "Embu - SP",
    "Exterior - EX",
-   "Fortaleza do Tabocão - TO",
-   "Governador Edison Lobão - MA",
-   "Itapagé - CE",
-   "Lagoa do Itaenga - PE",
-   "Município Não Declarado - ND",
-   "Parati - RJ",
-   "Piçarras - SC",
-   "Poxoréo - MT",
-   "Presidente Castelo Branco - SC",
-   "Presidente Juscelino - RN",
-   "Santa Isabel do Pará - PA",
-   "Santa Teresinha - BA",
-   "Santo Antônio do Leverger - MT",
-   "Seridó - PB",
-   "São Luiz - RR",
-   "São Luís do Paraitinga - SP",
-   "São Sebastião da Lagoa de Roça - PB",
-   "São Thomé das Letras - MG",
-   "São Valério da Natividade - TO",
-   "Trajano de Moreis - RJ"
+   "Município Não Declarado - ND"
   ],
   "ate": "2026-11",
-  "s": 3
+  "s": 5
  },
  "siconfi": {
-  "baixadas_agora": 250,
-  "na_fila": 4542,
-  "erros": 25,
+  "baixadas_agora": 76,
+  "na_fila": 4466,
+  "erros": 32,
   "exemplos_erro": [
    "HTTP 429",
    "HTTP 429",
@@ -105,6 +84,6 @@
    "HTTP 429"
   ],
   "ano_fim": 2025,
-  "s": 2402
+  "s": 2440
  }
 }
