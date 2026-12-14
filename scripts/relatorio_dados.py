@@ -321,7 +321,12 @@ def parte_malhas():
 
 
 # ---------------------------------------------------------------- TSE 2024
-APELIDOS_TSE = {  # nome no TSE -> nome no IBGE, quando a grafia difere (preenchido pelo log de não casados)
+APELIDOS_TSE = {  # nome no TSE -> nome no IBGE, quando a grafia difere (do log de não casados)
+    "BA/CAMACÃ": "Camacan", "MA/GOVERNADOR EDISON LOBÃO": "Ribeirãozinho do Maranhão", "MG/BARÃO DE MONTE ALTO": "Barão do Monte Alto",
+    "MG/DONA EUSÉBIA": "Dona Euzébia", "MG/SÃO THOMÉ DAS LETRAS": "São Tomé das Letras", "MT/SANTO ANTÔNIO DO LEVERGER": "Santo Antônio de Leverger",
+    "PA/ELDORADO DOS CARAJÁS": "Eldorado do Carajás", "PR/MUNHOZ DE MELLO": "Munhoz de Melo", "RN/BOA SAÚDE": "Januário Cicco",
+    "RO/ALVORADA DO OESTE": "Alvorada D'Oeste", "RO/ESPIGÃO DO OESTE": "Espigão D'Oeste", "RR/SÃO LUIZ": "São Luiz do Anauá",
+    "SE/AMPARO DE SÃO FRANCISCO": "Amparo do São Francisco", "SP/SÃO LUÍS DO PARAITINGA": "São Luiz do Paraitinga",
 }
 PARTICULAS = {"de", "da", "do", "das", "dos", "e"}
 
@@ -500,34 +505,49 @@ def parte_clima():
         r = get(f"https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-{v}.xlsx", timeout=300)
         ws = openpyxl.load_workbook(io.BytesIO(r.content), read_only=True).worksheets[0]
         for l in ws.iter_rows(values_only=True):
-            cod = str(l[0]).strip() if l and l[0] is not None else ""
+            if not l or l[0] is None:
+                continue
+            cod = str(int(l[0])) if isinstance(l[0], (int, float)) else str(l[0]).strip()
             if not cod.isdigit():
                 continue
             vals = [num(x) for x in l[3:16]]
             norm_.setdefault(cod, {"nome": str(l[1]).strip(), "uf": str(l[2]).strip()})[v] = vals
     # Coordenadas das estações convencionais (as das normais)
-    coords = {}
+    coords, por_nome, amostra = {}, {}, []
     for tipo in ("M", "T"):
         try:
             r = get(f"https://apitempo.inmet.gov.br/estacoes/{tipo}", timeout=120)
             for e in r.json():
+                if len(amostra) < 3:
+                    amostra.append({k: e.get(k) for k in ("CD_OSCAR", "CD_ESTACAO", "CD_WSI", "DC_NOME", "SG_ESTADO", "VL_LATITUDE", "VL_LONGITUDE")})
                 cods = {str(e.get(k) or "").strip() for k in ("CD_OSCAR", "CD_ESTACAO", "CD_WSI")}
                 lat, lon = num(e.get("VL_LATITUDE")), num(e.get("VL_LONGITUDE"))
                 if lat is None or lon is None:
                     continue
+                por_nome.setdefault(norm(str(e.get("DC_NOME") or "")) + "/" + str(e.get("SG_ESTADO") or ""), (lon, lat))
                 for c in cods:
                     c = c.split("-")[-1] if c.startswith("0-") else c
                     if c.isdigit():
                         coords.setdefault(c, (lon, lat))
         except Exception as e:  # noqa: BLE001
             LOG.setdefault("clima_avisos", []).append(f"estações {tipo}: {e}"[:200])
-    est = {}
+    est, por_cod, por_nm = {}, 0, 0
     for c, d in norm_.items():
-        if c in coords and d.get("PREC") and d["PREC"][12] is not None:
-            est[c] = {"n": d["nome"], "uf": d["uf"], "xy": [round(coords[c][0], 4), round(coords[c][1], 4)],
-                      "p": d["PREC"], "tx": d.get("TMAX"), "tn": d.get("TMIN")}
+        if not d.get("PREC") or d["PREC"][12] is None:
+            continue
+        xy = coords.get(c)
+        if xy:
+            por_cod += 1
+        else:
+            xy = por_nome.get(norm(d["nome"]) + "/" + d["uf"])
+            por_nm += 1 if xy else 0
+        if xy:
+            est[c] = {"n": d["nome"], "uf": d["uf"], "xy": [round(xy[0], 4), round(xy[1], 4)], "p": d["PREC"], "tx": d.get("TMAX"), "tn": d.get("TMIN")}
+    LOG["clima_diag"] = {"normais": len(norm_), "com_chuva": sum(1 for d in norm_.values() if d.get("PREC") and d["PREC"][12] is not None),
+                         "coordenadas": len(coords), "por_codigo": por_cod, "por_nome": por_nm, "amostra_api": amostra,
+                         "sem_coordenada": [f"{c} {d['nome']}/{d['uf']}" for c, d in norm_.items() if c not in est][:15]}
     if len(est) < 200:
-        raise RuntimeError(f"só {len(est)} estações com coordenada e chuva (normais: {len(norm_)}, coordenadas: {len(coords)})")
+        raise RuntimeError(f"só {len(est)} estações com coordenada e chuva")
     mun = {}
     for cod, c in cont["mun"].items():
         melhor = min(((_dist_km(c["c"], e["xy"]), k) for k, e in est.items()), default=None)
@@ -594,7 +614,7 @@ def parte_comex():
                 if not cod:
                     falta.add(nome)
                     continue
-                out.setdefault(cod, {}).setdefault(k, {})[str(a)] = sum(v for v in meses if v)
+                out.setdefault(cod, {}).setdefault(k, {})[str(a)] = sum(v for v in meses if isinstance(v, (int, float)))
     grava("comex.json.gz", {"gerado": HOJE.isoformat(), "fonte": "MDIC/Secex, Comex Stat (via Comex em Números), US$ FOB por domicílio fiscal da empresa",
                              "ate": ate, "mun": out})
     return {"municipios": len(out), "nao_casados": sorted(falta)[:40], "ate": ate}
