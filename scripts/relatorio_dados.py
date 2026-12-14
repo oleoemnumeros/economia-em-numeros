@@ -33,6 +33,7 @@ import sys
 import time
 import traceback
 import unicodedata
+import urllib.parse
 import zipfile
 from pathlib import Path
 
@@ -517,62 +518,50 @@ def _dist_km(a, b):
     return 6371 * 2 * math.asin(math.sqrt(h))
 
 
+BASE_NORMAIS = "https://portal.inmet.gov.br/uploads/normais/"
+
+
+def coordenadas_estacoes(linhas) -> dict:
+    """Lista oficial das estações das normais: Nº, Código, Nome, UF, Latitude, Longitude, ... -> {código: (lon, lat)}."""
+    out = {}
+    for l in linhas:
+        l = list(l or [])
+        if len(l) >= 6 and isinstance(l[1], (int, float)) and isinstance(l[4], (int, float)) and isinstance(l[5], (int, float)):
+            out[str(int(l[1]))] = (float(l[5]), float(l[4]))
+    return out
+
+
 def parte_clima():
     import openpyxl
     cont = le("contornos.json.gz")
     if not cont:
         raise RuntimeError("rode a parte 'malhas' primeiro (centro de cada município)")
     norm_: dict = {}
-    rejeitadas: list = []
     for v in ("PREC", "TMAX", "TMIN"):
-        r = get(f"https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-{v}.xlsx", timeout=300)
+        r = get(f"{BASE_NORMAIS}Normal-Climatologica-{v}.xlsx", timeout=300)
         ws = openpyxl.load_workbook(io.BytesIO(r.content), read_only=True).worksheets[0]
         for l in ws.iter_rows(values_only=True):
             if not l or l[0] is None:
                 continue
             cod = str(int(l[0])) if isinstance(l[0], (int, float)) else str(l[0]).strip()
-            if not re.fullmatch(r"[A-Z]?\d{3,6}", cod):   # convencionais (83229) e automáticas (A001)
-                if v == "PREC" and len(rejeitadas) < 8:
-                    rejeitadas.append(str(l[:3])[:80])
+            if not re.fullmatch(r"[A-Z]?\d{3,6}", cod):   # cabeçalhos ficam de fora
                 continue
             vals = [num(x) for x in l[3:16]]
             if vals[12] is None and all(v is not None for v in vals[:12]) and v == "PREC":
                 vals[12] = round(sum(vals[:12]), 1)   # total do ano = soma dos 12 meses
             norm_.setdefault(cod, {"nome": str(l[1]).strip(), "uf": str(l[2]).strip()})[v] = vals
-    # Coordenadas das estações convencionais (as das normais)
-    coords, por_nome, amostra = {}, {}, []
-    for tipo in ("M", "T"):
-        try:
-            r = get(f"https://apitempo.inmet.gov.br/estacoes/{tipo}", timeout=120)
-            for e in r.json():
-                if len(amostra) < 3:
-                    amostra.append({k: e.get(k) for k in ("CD_OSCAR", "CD_ESTACAO", "CD_WSI", "DC_NOME", "SG_ESTADO", "VL_LATITUDE", "VL_LONGITUDE")})
-                cods = {str(e.get(k) or "").strip() for k in ("CD_OSCAR", "CD_ESTACAO", "CD_WSI")}
-                lat, lon = num(e.get("VL_LATITUDE")), num(e.get("VL_LONGITUDE"))
-                if lat is None or lon is None:
-                    continue
-                por_nome.setdefault(norm(str(e.get("DC_NOME") or "")) + "/" + str(e.get("SG_ESTADO") or ""), (lon, lat))
-                for c in cods:
-                    c = c.split("-")[-1] if c.startswith("0-") else c
-                    if re.fullmatch(r"[A-Z]?\d{3,6}", c):
-                        coords.setdefault(c, (lon, lat))
-        except Exception as e:  # noqa: BLE001
-            LOG.setdefault("clima_avisos", []).append(f"estações {tipo}: {e}"[:200])
-    est, por_cod, por_nm = {}, 0, 0
+    # Coordenadas: a lista oficial das estações das normais 1991-2020 (a API do Inmet só traz as estações em operação)
+    r = get(BASE_NORMAIS + urllib.parse.quote("Normal-Climatologica-ESTAÇÕES.xlsx"), timeout=300)
+    coords = coordenadas_estacoes(openpyxl.load_workbook(io.BytesIO(r.content), read_only=True).worksheets[0].iter_rows(values_only=True))
+    est = {}
     for c, d in norm_.items():
-        if not d.get("PREC") or d["PREC"][12] is None:
-            continue
-        xy = coords.get(c)
-        if xy:
-            por_cod += 1
-        else:
-            xy = por_nome.get(norm(d["nome"]) + "/" + d["uf"])
-            por_nm += 1 if xy else 0
-        if xy:
+        if d.get("PREC") and d["PREC"][12] is not None and c in coords:
+            xy = coords[c]
             est[c] = {"n": d["nome"], "uf": d["uf"], "xy": [round(xy[0], 4), round(xy[1], 4)], "p": d["PREC"], "tx": d.get("TMAX"), "tn": d.get("TMIN")}
-    LOG["clima_diag"] = {"normais": len(norm_), "linhas_rejeitadas": rejeitadas, "com_chuva": sum(1 for d in norm_.values() if d.get("PREC") and d["PREC"][12] is not None),
-                         "coordenadas": len(coords), "por_codigo": por_cod, "por_nome": por_nm, "amostra_api": amostra,
-                         "sem_coordenada": [f"{c} {d['nome']}/{d['uf']}" for c, d in norm_.items() if c not in est][:15]}
+    LOG["clima_diag"] = {"normais": len(norm_), "com_chuva": sum(1 for d in norm_.values() if d.get("PREC") and d["PREC"][12] is not None),
+                         "coordenadas": len(coords), "usadas": len(est),
+                         "com_chuva_sem_coordenada": [f"{c} {d['nome']}/{d['uf']}" for c, d in norm_.items()
+                                                      if d.get("PREC") and d["PREC"][12] is not None and c not in coords][:15]}
     if len(est) < 100:
         raise RuntimeError(f"só {len(est)} estações com coordenada e chuva")
     mun = {}

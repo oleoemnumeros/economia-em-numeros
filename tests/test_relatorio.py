@@ -39,6 +39,11 @@ class TestRobo(unittest.TestCase):
         d = rd._delta(s, 1000)
         self.assertEqual(d[:2], [0, 0])
 
+    def test_coordenadas_das_estacoes(self):
+        linhas = [("Nº", "Código", "Nome da Estação", "UF", "Latitude", "Longitude"),
+                  (47, 83229, "SALVADOR (ONDINA)", "BA", -13.00583333, -38.50583333)]
+        self.assertEqual(rd.coordenadas_estacoes(linhas), {"83229": (-38.50583333, -13.00583333)})
+
     def test_nomes(self):
         self.assertEqual(rd.norm("Santa Bárbara d'Oeste"), "santabarbaradoeste")
         self.assertEqual(rd.nome_proprio("MARIA DA SILVA E SOUZA"), "Maria da Silva e Souza")
