@@ -1,0 +1,13 @@
+{
+ "climateserv": {
+  "https://climateserv.servirglobal.net/api/": {
+   "status": 200,
+   "resp": "[\"4c1c4a1b-886d-4699-abdd-b5e955dd4a50\"]",
+   "dados": "{\"data\": [{\"year\": 2020, \"month\": 1, \"day\": 1, \"date\": \"01/01/2020\", \"epochTime\": 1577836800, \"value\": {\"avg\": 4.804197788238525}, \"raw_value\": 4.804197788238525, \"NaN\": 0.0, \"isodate\": \"01/01/2020\"}, {\"year\": 2020, \"month\": 1, \"day\": 2, \"date\": \"01/02/2020\", \"epochTime\": 1577923200, \"value\": {\"avg\": 0.0}, \"raw_value\": 0.0, \"NaN\": 0.0, \"isodate\": \"01/01/2020\"}, {\"year\": 2020, \"month\": 1, \"day\": 3, \"date\": \"01/03/2020\", \"epochTime\": 1578009600, \"value\": {\"avg\": 9.60839557647705}, \"raw_value\": 9.60839557647705, \"NaN\": 0.0, \"isodate\": \"01/01/2020\"}, {\"year\": 2020, \"month\": 1, \"day\": 4, \"date\": \"01/04/2020\", \"epochTime\": 1578096000, \"value\": {\"avg\": 0.0}, \"raw_value\": 0.0, \"NaN\": 0.0, \"isodate\": \"01/01/2020\"}, {\"year\": 2020, \"month\": 1, \"day\": 5, \"date\": \"01/05/2020\", \"epochTime\": 1578182400, \"value\": {\"avg\": 0.0}, \"raw_value\": 0.0, \"NaN\": 0.0, \"isodate\": \"01/01/2020\"}, {\"year\": 2020, \"month\": 1, \"day\": 6, \"date\": \"01/06/2020\", \"epochTime\": 1578268800, \"value\": {\"avg\": 0.0}, \"raw_value\": 0.0, \"NaN\": 0.0, \"isodate\": \"01/01/2020\"}, {\"year\": 2020, \"month\": 1, \"day\": 7, \"date\": \"01/07/2020\", \"epochTime\": 1578355200, \"value\": {\"avg\": 0.0}, \"raw_value\": 0.0, \"NaN\": 0.0, \"isodate\": \"01/01/2020\"}, {\"year\": 2020, \"month\": 1, \"day\": 8, \"date\": \"01/08/2020\", \"epochTime\": 1578441600, \"value\": {\"avg\": 0.0}, \"raw_value\": 0.0, \"NaN\": 0.0, \"isodate\": \"01/01/2020\"}, {\"year\": 2020, \"month\": 1, \"day\": 9, \"date\": \"01/09/2020\", \"epochTime\": 1578528000, \"value\": {\"avg\": 0.0}, \"raw_value\": 0.0, \"NaN\": "
+  }
+ },
+ "nasa_diario": {
+  "ok": 182,
+  "erros": []
+ }
+}
