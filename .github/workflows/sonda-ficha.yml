@@ -2,7 +2,7 @@ name: sonda-ficha
 on:
   push:
     branches: [sonda-ficha]
-    paths: [sonda/sonda_ficha.py, .github/workflows/sonda-ficha.yml]
+    paths: [sonda/sonda_ficha.py, sonda/sonda_ideb.py, .github/workflows/sonda-ficha.yml]
 permissions:
   contents: write
 jobs:
@@ -13,8 +13,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install requests openpyxl
-      - run: python sonda/sonda_ficha.py
+      - run: pip install requests openpyxl certifi cryptography
+      - run: python sonda/sonda_ideb.py
       - run: |
           git config user.name sonda && git config user.email sonda@x
-          git add sonda/out sonda/out2 sonda/out3 && git commit -m "sonda: saída" && git push
+          git add sonda/out4 && git commit -m "sonda: saída" && git push
