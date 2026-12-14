@@ -1,0 +1,49 @@
+name: Relatório do município (dados)
+
+on:
+  # O Siconfi é baixado cidade a cidade, aos poucos: a cada 2 horas até cobrir as 5.570, depois só o que venceu.
+  schedule:
+    - cron: "41 */2 * * *"
+  workflow_dispatch:
+    inputs:
+      partes:
+        description: "Partes (vazio = as vencidas e o Siconfi)"
+        required: false
+        default: ""
+      minutos:
+        description: "Tempo para o Siconfi"
+        required: false
+        default: "40"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: relatorio-dados
+  cancel-in-progress: false
+
+jobs:
+  dados:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependências
+        run: pip install requests==2.32.3 openpyxl==3.1.5 certifi cryptography
+      - name: Baixar os dados do relatório
+        run: python scripts/relatorio_dados.py ${{ inputs.partes }} --minutos ${{ inputs.minutos || '40' }}
+      - name: Salvar no repositório
+        if: always()
+        run: |
+          git config user.name "Economia em Números (robô)"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/relatorio
+          if git diff --cached --quiet; then
+            echo "Sem mudanças."
+          else
+            git commit -m "Relatório do município: dados $(date -u +%Y-%m-%d)"
+            bash scripts/git_push_seguro.sh
+          fi

@@ -1,0 +1,89 @@
+{
+ "rodou": "2026-12-14T22:24:01+00:00",
+ "clima_diag": {
+  "normais": 223,
+  "linhas_rejeitadas": [
+   "('Normal Climatológica do Brasil 1991-2020', None, None)",
+   "('Precipitação Acumulada Mensal e Anual (mm)', None, None)",
+   "('Código ', 'Nome da Estação', 'UF')"
+  ],
+  "com_chuva": 182,
+  "coordenadas": 1325,
+  "por_codigo": 64,
+  "por_nome": 71,
+  "amostra_api": [
+   {
+    "CD_OSCAR": "0-2000-0-82353",
+    "CD_ESTACAO": "82353",
+    "CD_WSI": "0-76-0-1500602000W82353",
+    "DC_NOME": "ALTAMIRA",
+    "SG_ESTADO": "PA",
+    "VL_LATITUDE": "-3.21416666",
+    "VL_LONGITUDE": "-52.21305555"
+   },
+   {
+    "CD_OSCAR": "0-2000-0-83007",
+    "CD_ESTACAO": "83007",
+    "CD_WSI": "0-76-0-3304557000W83007",
+    "DC_NOME": "ALTO DA BOA VISTA",
+    "SG_ESTADO": "RJ",
+    "VL_LATITUDE": "-22.96583333",
+    "VL_LONGITUDE": "-43.27916666"
+   },
+   {
+    "CD_OSCAR": "0-2000-0-82590",
+    "CD_ESTACAO": "82590",
+    "CD_WSI": "0-76-0-2401008000W82590",
+    "DC_NOME": "APODI",
+    "SG_ESTADO": "RN",
+    "VL_LATITUDE": "-5.62666666",
+    "VL_LONGITUDE": "-37.815"
+   }
+  ],
+  "sem_coordenada": [
+   "82989 AGUA BRANCA/AL",
+   "83249 ALAGOINHAS/BA",
+   "82353 ALTAMIRA/PA",
+   "82970 ALTO PARNAIBA/MA",
+   "82890 ARCOVERDE/PE",
+   "82696 AREIA/PB",
+   "83049 AVELAR (P.DO ALFERES)/RJ",
+   "83179 BARRA/BA",
+   "82410 BENJAMIN CONSTANT/AM",
+   "83557 BOA ESPERANCA/ES",
+   "83533 BOM DESPACHO/MG",
+   "83919 BOM JESUS/RS",
+   "83288 BOM JESUS DA LAPA/BA",
+   "82975 BOM JESUS DO PIAUI/PI",
+   "83589 C. DO MATO DENTRO/MG"
+  ]
+ },
+ "clima": {
+  "estacoes": 135,
+  "municipios_com_estacao": 1381,
+  "s": 8
+ },
+ "comex": {
+  "municipios": 3983,
+  "nao_casados": [
+   "Exterior - EX",
+   "Município Não Declarado - ND"
+  ],
+  "ate": "2026-11",
+  "s": 5
+ },
+ "siconfi": {
+  "baixadas_agora": 76,
+  "na_fila": 4466,
+  "erros": 32,
+  "exemplos_erro": [
+   "HTTP 429",
+   "HTTP 429",
+   "HTTP 429",
+   "HTTP 429",
+   "HTTP 429"
+  ],
+  "ano_fim": 2025,
+  "s": 2440
+ }
+}
