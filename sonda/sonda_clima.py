@@ -1,7 +1,4 @@
-"""Sonda temporária (clima do relatório), 4ª rodada.
-1) NASA POWER diário 1991-2020 nas 182 estações: média das máximas e mínimas diárias e chuva, mesma definição e
-   mesmo período das normais do Inmet (a climatologia mensal da NASA traz a máxima e a mínima do mês, não a média).
-2) CHIRPS pelo ClimateSERV (SERVIR/NASA), testado em Salvador."""
+"""Sonda temporária (clima do relatório), 5ª rodada: CHIRPS (pelo ClimateSERV) 1991-2020 nas 182 estações das normais."""
 import concurrent.futures as cf
 import json
 import os
@@ -9,88 +6,63 @@ import time
 
 import requests
 
-OUT = "sonda/out_clima4"
+OUT = "sonda/out_clima5"
 os.makedirs(OUT, exist_ok=True)
 UA = {"User-Agent": "Mozilla/5.0 (compatible; EconomiaEmNumeros/1.0; dados abertos)"}
-log = {}
-FIM = time.time() + 45 * 60
+API = "https://climateserv.servirglobal.net/api/"
+FIM = time.time() + 50 * 60
+comp = json.load(open("sonda/out_clima3/comparacao.json"))
 
 
-def get(url, timeout=300, **kw):
+def get(path, params, timeout=120):
     err = None
     for t in range(3):
         try:
-            r = requests.get(url, headers=UA, timeout=timeout, **kw)
-            if r.status_code in (429, 500, 502, 503, 504):
+            r = requests.get(API + path, params=params, headers=UA, timeout=timeout)
+            if r.status_code >= 500 or r.status_code == 429:
                 raise RuntimeError(f"HTTP {r.status_code}")
             return r
         except Exception as e:  # noqa: BLE001
             err = e
-            time.sleep(8 * (t + 1))
+            time.sleep(10 * (t + 1))
     raise err
-
-
-comp = json.load(open("sonda/out_clima3/comparacao.json"))
-
-# 2) ClimateSERV (CHIRPS = datatype 0), Salvador, média mensal de 2020 só para testar o acesso
-cs = {}
-x, y = comp["83229"]["xy"]
-geo = json.dumps({"type": "Polygon", "coordinates": [[[x - .03, y - .03], [x + .03, y - .03], [x + .03, y + .03], [x - .03, y + .03], [x - .03, y - .03]]]})
-for base in ("https://climateserv.servirglobal.net/api/", "https://climateserv.servirglobal.net/chirps/"):
-    try:
-        r = get(base + "submitDataRequest/", params={"datatype": 0, "begintime": "01/01/2020", "endtime": "12/31/2020", "intervaltype": 1,
-                                                     "operationtype": 5, "geometry": geo}, timeout=120)
-        cs[base] = {"status": r.status_code, "resp": r.text[:400]}
-        jid = r.text.strip().strip('[]"')
-        if r.status_code == 200 and jid and len(jid) < 80:
-            for _ in range(30):
-                time.sleep(5)
-                pr = get(base + "getDataRequestProgress/", params={"id": jid}, timeout=60).text
-                if "100" in pr or "-1" in pr:
-                    break
-            d = get(base + "getDataFromRequest/", params={"id": jid}, timeout=120)
-            cs[base]["dados"] = d.text[:1500]
-            break
-    except Exception as e:  # noqa: BLE001
-        cs[base] = {"erro": str(e)[:300]}
-log["climateserv"] = cs
-
-# 1) NASA POWER diário
-URL = ("https://power.larc.nasa.gov/api/temporal/daily/point?parameters=PRECTOTCORR,T2M_MAX,T2M_MIN&community=AG"
-       "&longitude={x}&latitude={y}&start=19910101&end=20201231&format=JSON")
 
 
 def uma(c):
     if time.time() > FIM:
         return c, None
     x, y = comp[c]["xy"]
+    d = 0.03   # ~3 km para cada lado: o pixel do CHIRPS tem ~5 km
+    geo = json.dumps({"type": "Polygon", "coordinates": [[[x - d, y - d], [x + d, y - d], [x + d, y + d], [x - d, y + d], [x - d, y - d]]]})
     try:
-        p = get(URL.format(x=x, y=y)).json()["properties"]["parameter"]
+        jid = get("submitDataRequest/", {"datatype": 0, "begintime": "01/01/1991", "endtime": "12/31/2020", "intervaltype": 0,
+                                         "operationtype": 5, "geometry": geo}).text.strip().strip('[]"')
+        for _ in range(120):
+            time.sleep(5)
+            pr = get("getDataRequestProgress/", {"id": jid}, 60).text
+            if "100" in pr or "-1" in pr:
+                break
+        dados = get("getDataFromRequest/", {"id": jid}, 300).json()["data"]
     except Exception as e:  # noqa: BLE001
-        return c, {"erro": str(e)[:150]}
-    soma = {k: [[0.0, 0] for _ in range(12)] for k in p}
-    chuva_ano = {}
-    for k, serie in p.items():
-        for d, v in serie.items():
-            if v is None or v <= -900:
-                continue
-            m = int(d[4:6]) - 1
-            soma[k][m][0] += v
-            soma[k][m][1] += 1
-            if k == "PRECTOTCORR":
-                chuva_ano[d[:4]] = chuva_ano.get(d[:4], 0) + v
-    anos = len(chuva_ano) or 30
-    return c, {"p": [round(s / anos, 1) for s, n in soma["PRECTOTCORR"]],
-               "tx": [round(s / n, 2) if n else None for s, n in soma["T2M_MAX"]],
-               "tn": [round(s / n, 2) if n else None for s, n in soma["T2M_MIN"]], "anos": anos}
+        return c, {"erro": str(e)[:200]}
+    soma, anos = [0.0] * 12, set()
+    for it in dados:
+        v = (it.get("value") or {}).get("avg")
+        if v is None or v < 0:
+            continue
+        soma[int(it["month"]) - 1] += v
+        anos.add(it["year"])
+    n = len(anos) or 30
+    return c, {"p": [round(s / n, 1) for s in soma], "anos": n, "dias": len(dados)}
 
 
 res = {}
 with cf.ThreadPoolExecutor(4) as ex:
-    for c, o in ex.map(uma, sorted(comp)):
+    for c, o in ex.map(uma, sorted(comp, key=lambda k: k != "83229")):
         if o:
             res[c] = o
-json.dump(res, open(f"{OUT}/nasa_diario.json", "w"), ensure_ascii=False)
-log["nasa_diario"] = {"ok": sum(1 for v in res.values() if "p" in v), "erros": [v["erro"] for v in res.values() if "erro" in v][:5]}
+json.dump(res, open(f"{OUT}/chirps.json", "w"), ensure_ascii=False)
+log = {"ok": sum(1 for v in res.values() if "p" in v), "erros": [v["erro"] for v in res.values() if "erro" in v][:5],
+       "salvador": res.get("83229")}
 json.dump(log, open(f"{OUT}/_log.json", "w"), ensure_ascii=False, indent=1)
-print(json.dumps(log, ensure_ascii=False, indent=1)[:5000])
+print(json.dumps(log, ensure_ascii=False, indent=1))
