@@ -1,0 +1,45 @@
+{
+ "estacoes_9120": {
+  "status": 200,
+  "tam": 79207,
+  "linhas": 270
+ },
+ "estacoes_8110": {
+  "status": 200,
+  "tam": 96256,
+  "linhas": 346
+ },
+ "prec_8110": {
+  "status": 200,
+  "tam": 142336,
+  "linhas": 329
+ },
+ "tmax_8110": {
+  "status": 200,
+  "tam": 140800,
+  "linhas": 338
+ },
+ "tmin_8110": {
+  "status": 200,
+  "tam": 143872,
+  "linhas": 338
+ },
+ "chc_tif": {
+  "status": 404,
+  "tipo": "text/html; charset=utf-8",
+  "tam_lido": 185,
+  "inicio": "\u001f\b\u0000\u0000\u0000\u0000\u0000\u0004\u0003í1\u000bÂ0\u0010wÁÿpn:¤i¥cÈ\"\n\u000eº? õÎ6^$¦`ÿ½©¶ Î÷î{ÇSMlÏTC\u0006µ6:Òe^ÂÑGØùQÉ·¨ä\u000bIhå±\u001f,\u0017âHA«¦øv$EÉñ=d'h¼¸¶üE¶.³\u001cçªãØ­>Y9¥Ë©ÙB\b0p3k\u001eÐÞMå\b\u000e§ý\u0016\f#là[k°Äèz \u0010|H@¡é?â[<\u0001ðuA\u001e4\u0002\u0000\u0000"
+ },
+ "chc_nc": {
+  "status": 404,
+  "tipo": "text/html; charset=utf-8",
+  "tam_lido": 185,
+  "inicio": "\u001f\b\u0000\u0000\u0000\u0000\u0000\u0004\u0003í1\u000bÂ0\u0010wÁÿpn:¤i¥cÈ\"\n\u000eº? õÎ6^$¦`ÿ½©¶ Î÷î{ÇSMlÏTC\u0006µ6:Òe^ÂÑGØùQÉ·¨ä\u000bIhå±\u001f,\u0017âHA«¦øv$EÉñ=d'h¼¸¶üE¶.³\u001cçªãØ­>Y9¥Ë©ÙB\b0p3k\u001eÐÞMå\b\u000e§ý\u0016\f#là[k°Äèz \u0010|H@¡é?â[<\u0001ðuA\u001e4\u0002\u0000\u0000"
+ },
+ "iri_ponto": {
+  "status": 404,
+  "tipo": "text/html",
+  "tam_lido": 1276,
+  "inicio": "<html><head><title>Error 404 Not Found</title></head>\n<body><h1>Error 404:  Page Not Found</h1>\nError line:  80 anhtmlserverefize 64000000  defre                                                                                                                                                         \n<p>Error on line    0 of stdin: interpreter thinks \" data.json\" not defined\n\n<form name=stack><table border=2>\n<tr><th>\n\n<input name=stackdisplay type=checkbox\n\n onChange=\"if(document.getElementById){\n\nmyobj=document.getElementById(\n\n'stackdump');if(this.checked)\n\n{myobj.style.display=''}else{\n\nmyobj"
+ }
+}
