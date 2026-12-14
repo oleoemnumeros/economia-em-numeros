@@ -1,14 +1,9 @@
 {
- "rodou": "2026-12-14T20:59:50+00:00",
- "tse": {
-  "municipios": 5568,
-  "nao_casados": [],
-  "s": 13
- },
+ "rodou": "2026-12-14T21:41:19+00:00",
  "clima_diag": {
   "normais": 223,
   "com_chuva": 182,
-  "coordenadas": 1323,
+  "coordenadas": 1325,
   "por_codigo": 64,
   "por_nome": 71,
   "amostra_api": [
@@ -59,17 +54,57 @@
   ]
  },
  "clima": {
-  "erro": "RuntimeError: só 135 estações com coordenada e chuva",
-  "tb": "Traceback (most recent call last):\n  File \"/home/runner/work/economia-em-numeros/economia-em-numeros/scripts/relatorio_dados.py\", line 799, in main\n    LOG[p] = PARTES[p]()\n             ^^^^^^^^^^^\n  File \"/home/runner/work/economia-em-numeros/economia-em-numeros/scripts/relatorio_dados.py\", line 551, in parte_clima\n    raise RuntimeError(f\"só {len(est)} estações com coordenada e chuva\")\nRuntimeError: só 135 estações com coordenada e chuva\n"
+  "estacoes": 135,
+  "municipios_com_estacao": 1381,
+  "s": 6
+ },
+ "comex": {
+  "municipios": 3957,
+  "nao_casados": [
+   "Arês - RN",
+   "Açu - RN",
+   "Belém de São Francisco - PE",
+   "Brasópolis - MG",
+   "Dona Eusébia - MG",
+   "Eldorado dos Carajás - PA",
+   "Embu - SP",
+   "Exterior - EX",
+   "Fortaleza do Tabocão - TO",
+   "Governador Edison Lobão - MA",
+   "Itapagé - CE",
+   "Lagoa do Itaenga - PE",
+   "Município Não Declarado - ND",
+   "Parati - RJ",
+   "Piçarras - SC",
+   "Poxoréo - MT",
+   "Presidente Castelo Branco - SC",
+   "Presidente Juscelino - RN",
+   "Santa Isabel do Pará - PA",
+   "Santa Teresinha - BA",
+   "Santo Antônio do Leverger - MT",
+   "Seridó - PB",
+   "São Luiz - RR",
+   "São Luís do Paraitinga - SP",
+   "São Sebastião da Lagoa de Roça - PB",
+   "São Thomé das Letras - MG",
+   "São Valério da Natividade - TO",
+   "Trajano de Moreis - RJ"
+  ],
+  "ate": "2026-11",
+  "s": 3
  },
  "siconfi": {
-  "baixadas_agora": 419,
-  "na_fila": 4792,
-  "erros": 1,
+  "baixadas_agora": 250,
+  "na_fila": 4542,
+  "erros": 25,
   "exemplos_erro": [
+   "HTTP 429",
+   "HTTP 429",
+   "HTTP 429",
+   "HTTP 429",
    "HTTP 429"
   ],
   "ano_fim": 2025,
-  "s": 2468
+  "s": 2402
  }
 }
