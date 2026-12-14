@@ -1,69 +1,114 @@
-"""Sonda temporária (clima do relatório), 2ª rodada: lista oficial das estações das normais (com coordenadas),
-normais 1981-2010 e acesso ao CHIRPS."""
-import io
+"""Sonda temporária (clima do relatório), 3ª rodada: NASA POWER e CHIRPS nas 182 estações das normais 1991-2020,
+para medir o erro de cada base contra a medição do Inmet."""
+import concurrent.futures as cf
 import json
 import os
 import re
-import urllib.parse
+import time
 
 import requests
 
-OUT = "sonda/out_clima2"
+OUT = "sonda/out_clima3"
 os.makedirs(OUT, exist_ok=True)
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"}
 log = {}
-BASE = "https://portal.inmet.gov.br/uploads/normais/"
+FIM = time.time() + 45 * 60
 
 
-def get(url, **kw):
-    return requests.get(url, headers=UA, timeout=kw.pop("timeout", 180), **kw)
+def get(url, timeout=240):
+    for t in range(3):
+        try:
+            r = requests.get(url, headers=UA, timeout=timeout)
+            if r.status_code in (429, 500, 502, 503, 504):
+                raise RuntimeError(f"HTTP {r.status_code}")
+            return r
+        except Exception as e:  # noqa: BLE001
+            err = e
+            time.sleep(5 * (t + 1))
+    raise err
 
 
-def planilha(nome, conteudo):
-    linhas = []
-    if conteudo[:2] == b"PK":
-        import openpyxl
-        wb = openpyxl.load_workbook(io.BytesIO(conteudo), read_only=True)
-        for ws in wb.worksheets:
-            for l in ws.iter_rows(values_only=True):
-                linhas.append([ws.title] + ["" if c is None else (c if isinstance(c, (int, float)) else str(c)) for c in l[:20]])
-    else:
-        import xlrd
-        wb = xlrd.open_workbook(file_contents=conteudo)
-        for ws in wb.sheets():
-            for i in range(ws.nrows):
-                linhas.append([ws.name] + [c if isinstance(c, (int, float)) else str(c) for c in ws.row_values(i)[:20]])
-    json.dump(linhas, open(f"{OUT}/{nome}.json", "w"), ensure_ascii=False)
-    return len(linhas)
-
-
-for nome, arq in (("estacoes_9120", "Normal-Climatologica-ESTAÇÕES.xlsx"),
-                  ("estacoes_8110", "Estações-Normal-Climatoógica-1981-2010.xls"),
-                  ("prec_8110", "30-Precipitação-Acumulada-NCB_1981-2010.xls"),
-                  ("tmax_8110", "02-Temperatura-Máxima-NCB_1981-2010.xls"),
-                  ("tmin_8110", "03-Temperatura-Mínima-NCB_1981-2010.xls")):
+def num(v):
     try:
-        r = get(BASE + urllib.parse.quote(arq))
-        log[nome] = {"status": r.status_code, "tam": len(r.content)}
-        if r.status_code == 200:
-            log[nome]["linhas"] = planilha(nome, r.content)
-    except Exception as e:  # noqa: BLE001
-        log[nome] = {"erro": str(e)[:300]}
+        return float(v)
+    except (TypeError, ValueError):
+        return None
 
-# CHIRPS: arquivo direto e serviço de recorte por ponto (IRI Data Library), testados em Salvador
-testes = {
-    "chc_tif": "https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_monthly/tifs/chirps-v2.0.2020.01.tif.gz",
-    "chc_nc": "https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_monthly/netcdf/",
-    "iri_ponto": "https://iridl.ldeo.columbia.edu/SOURCES/.UCSB/.CHIRPS/.v2p0/.monthly/.global/.precipitation/"
-                 "X/-38.51/VALUE/Y/-13.01/VALUE/T/(Jan%201991)/(Dec%202020)/RANGEEDGES/T/12/splitstreamgrid/%5BT2%5Daverage/data.json",
-}
-for nome, url in testes.items():
+
+# estações das normais 1991-2020 com chuva completa e coordenada oficial
+coord = {str(int(l[2])): (l[6], l[5]) for l in json.load(open("sonda/out_clima2/estacoes_9120.json")) if isinstance(l[2], (int, float)) and isinstance(l[5], (int, float))}
+norm = {}
+for v, arq in (("p", "normais_PREC"), ("tx", "normais_TMAX"), ("tn", "normais_TMIN")):
+    for l in json.load(open(f"sonda/out_clima/{arq}.json")):
+        if isinstance(l[1], (int, float)):
+            vals = [num(x) for x in l[4:17]]
+            norm.setdefault(str(int(l[1])), {"n": l[2], "uf": l[3]})[v] = vals
+est = {c: d for c, d in norm.items() if c in coord and d.get("p") and all(x is not None for x in d["p"][:12])}
+log["estacoes"] = len(est)
+
+# CHIRPS pela IRI Data Library: descobre a sintaxe que funciona, testando em Salvador (Ondina)
+IRI = "https://iridl.ldeo.columbia.edu/SOURCES/.UCSB/.CHIRPS/.v2p0/.monthly/.global/.precipitation/"
+SUFIXOS = [
+    "T/(Jan%201991)/(Dec%202020)/RANGEEDGES/X/{x}/VALUE/Y/{y}/VALUE/yearly-climatology/T/exch/table-/text/text/skipanyNaN/-table/.html",
+    "X/{x}/VALUE/Y/{y}/VALUE/T/(Jan%201991)/(Dec%202020)/RANGEEDGES/yearly-climatology/T/exch/table-/text/text/skipanyNaN/-table/.html",
+    "X/({x})/VALUE/Y/({y})/VALUE/T/(Jan%201991)/(Dec%202020)/RANGEEDGES/yearly-climatology/T+exch+table-+text+text+skipanyNaN+-table+.html",
+]
+
+
+def chirps(x, y, suf):
+    r = get(IRI + suf.format(x=x, y=y))
+    if r.status_code != 200:
+        return None, r.text[:300]
+    vals = [float(v) for v in re.findall(r"<td[^>]*>\s*(-?\d+\.?\d*(?:[eE][-+]?\d+)?)\s*</td>", r.text)]
+    return vals, r.text[:600]
+
+
+sx, sy = coord["83229"]
+suf_ok = None
+for i, s in enumerate(SUFIXOS):
     try:
-        r = get(url, timeout=300, stream=True)
-        b = r.raw.read(400000)
-        log[nome] = {"status": r.status_code, "tipo": r.headers.get("content-type"), "tam_lido": len(b), "inicio": b[:600].decode("latin-1")}
+        vals, amostra = chirps(sx, sy, s)
+        log[f"iri_teste_{i}"] = {"vals": vals[:30] if vals else None, "amostra": amostra}
+        if vals and len(vals) >= 12:
+            suf_ok = s
+            break
     except Exception as e:  # noqa: BLE001
-        log[nome] = {"erro": str(e)[:300]}
+        log[f"iri_teste_{i}"] = {"erro": str(e)[:300]}
+log["iri_sufixo"] = suf_ok
 
+NASA = ("https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=PRECTOTCORR,T2M_MAX,T2M_MIN"
+        "&community=AG&longitude={x}&latitude={y}&format=JSON")
+DIAS = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+MES = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+
+
+def uma(c):
+    x, y = coord[c]
+    out = {"c": c, "xy": [x, y]}
+    if time.time() > FIM:
+        return out
+    try:
+        p = get(NASA.format(x=x, y=y)).json()["properties"]["parameter"]
+        out["nasa_p"] = [round(p["PRECTOTCORR"][m] * DIAS[i], 1) for i, m in enumerate(MES)]
+        out["nasa_tx"] = [p["T2M_MAX"][m] for m in MES]
+        out["nasa_tn"] = [p["T2M_MIN"][m] for m in MES]
+    except Exception as e:  # noqa: BLE001
+        out["nasa_erro"] = str(e)[:150]
+    if suf_ok:
+        try:
+            vals, _ = chirps(x, y, suf_ok)
+            out["chirps_bruto"] = vals
+        except Exception as e:  # noqa: BLE001
+            out["chirps_erro"] = str(e)[:150]
+    return out
+
+
+res = {}
+with cf.ThreadPoolExecutor(4) as ex:
+    for o in ex.map(uma, sorted(est)):
+        res[o["c"]] = {**o, **est[o["c"]]}
+json.dump(res, open(f"{OUT}/comparacao.json", "w"), ensure_ascii=False)
+log["com_nasa"] = sum(1 for v in res.values() if "nasa_p" in v)
+log["com_chirps"] = sum(1 for v in res.values() if v.get("chirps_bruto"))
 json.dump(log, open(f"{OUT}/_log.json", "w"), ensure_ascii=False, indent=1)
-print(json.dumps(log, ensure_ascii=False, indent=1)[:6000])
+print(json.dumps(log, ensure_ascii=False, indent=1)[:5000])
