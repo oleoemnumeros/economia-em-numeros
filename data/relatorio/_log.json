@@ -1,0 +1,72 @@
+{
+ "rodou": "2026-12-14T20:12:50+00:00",
+ "base": {
+  "municipios": 5571,
+  "s": 1
+ },
+ "ibge": {
+  "municipios": 5571,
+  "com_pib": 5570,
+  "s": 105
+ },
+ "malhas": {
+  "municipios": 5570,
+  "s": 28
+ },
+ "tse": {
+  "municipios": 5554,
+  "nao_casados": [
+   "BA/CAMACÃ",
+   "MA/GOVERNADOR EDISON LOBÃO",
+   "MG/BARÃO DE MONTE ALTO",
+   "MG/DONA EUSÉBIA",
+   "MG/SÃO THOMÉ DAS LETRAS",
+   "MT/SANTO ANTÔNIO DO LEVERGER",
+   "PA/ELDORADO DOS CARAJÁS",
+   "PR/MUNHOZ DE MELLO",
+   "RN/BOA SAÚDE",
+   "RO/ALVORADA DO OESTE",
+   "RO/ESPIGÃO DO OESTE",
+   "RR/SÃO LUIZ",
+   "SE/AMPARO DE SÃO FRANCISCO",
+   "SP/SÃO LUÍS DO PARAITINGA"
+  ],
+  "s": 12
+ },
+ "ideb": {
+  "municipios": 5571,
+  "anos": {
+   "ai": 2025,
+   "af": 2025,
+   "em": 2025
+  },
+  "s": 114
+ },
+ "clima": {
+  "erro": "RuntimeError: só 64 estações com coordenada e chuva (normais: 223, coordenadas: 1323)",
+  "tb": "Traceback (most recent call last):\n  File \"/home/runner/work/economia-em-numeros/economia-em-numeros/scripts/relatorio_dados.py\", line 778, in main\n    LOG[p] = PARTES[p]()\n             ^^^^^^^^^^^\n  File \"/home/runner/work/economia-em-numeros/economia-em-numeros/scripts/relatorio_dados.py\", line 530, in parte_clima\n    raise RuntimeError(f\"só {len(est)} estações com coordenada e chuva (normais: {len(norm_)}, coordenadas: {len(coords)})\")\nRuntimeError: só 64 estações com coordenada e chuva (normais: 223, coordenadas: 1323)\n"
+ },
+ "emendas": {
+  "municipios": 5424,
+  "ano_max": 2026,
+  "s": 2
+ },
+ "comex": {
+  "erro": "TypeError: unsupported operand type(s) for +: 'int' and 'str'",
+  "tb": "Traceback (most recent call last):\n  File \"/home/runner/work/economia-em-numeros/economia-em-numeros/scripts/relatorio_dados.py\", line 778, in main\n    LOG[p] = PARTES[p]()\n             ^^^^^^^^^^^\n  File \"/home/runner/work/economia-em-numeros/economia-em-numeros/scripts/relatorio_dados.py\", line 597, in parte_comex\n    out.setdefault(cod, {}).setdefault(k, {})[str(a)] = sum(v for v in meses if v)\n                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: unsupported operand type(s) for +: 'int' and 'str'\n"
+ },
+ "siconfi": {
+  "baixadas_agora": 360,
+  "na_fila": 5211,
+  "erros": 13,
+  "exemplos_erro": [
+   "HTTP 429",
+   "HTTP 429",
+   "HTTP 429",
+   "HTTP 429",
+   "HTTP 429"
+  ],
+  "ano_fim": 2025,
+  "s": 2201
+ }
+}
