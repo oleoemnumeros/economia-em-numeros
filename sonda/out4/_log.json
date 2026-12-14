@@ -1,0 +1,63 @@
+{
+ "folha_via": "python 771 tentativa 0",
+ "folha": {
+  "assunto": "CN=*.inep.gov.br,O=INSTITUTO NACIONAL DE ESTUDOS E PESQUISAS EDU. ANISIO TEIXEIRA,L=BRASILIA,ST=DISTRITO FEDERAL,C=BR",
+  "emissor": "CN=RNP ICPEdu GR46 OV TLS CA 2025,O=REDE NACIONAL DE ENSINO E PESQUISA - RNP,C=BR",
+  "validade": "2027-04-08 12:36:38+00:00"
+ },
+ "aia": [
+  {
+   "url": "http://secure.globalsign.com/cacert/rnpicpedugr46ovtlsca2025.crt",
+   "status": 200,
+   "tam": 1698
+  },
+  {
+   "url": "http://secure.globalsign.com/cacert/rootr46.crt",
+   "status": 200,
+   "tam": 1374
+  }
+ ],
+ "intermediarios": [
+  {
+   "assunto": "CN=RNP ICPEdu GR46 OV TLS CA 2025,O=REDE NACIONAL DE ENSINO E PESQUISA - RNP,C=BR",
+   "emissor": "CN=GlobalSign Root R46,O=GlobalSign nv-sa,C=BE"
+  },
+  {
+   "assunto": "CN=GlobalSign Root R46,O=GlobalSign nv-sa,C=BE",
+   "emissor": "CN=GlobalSign Root R46,O=GlobalSign nv-sa,C=BE"
+  }
+ ],
+ "anos_iniciais_2025": {
+  "status": 200,
+  "tam": 25308289,
+  "arquivos": [
+   "divulgacao_anos_iniciais_municipios_2025/",
+   "divulgacao_anos_iniciais_municipios_2025/divulgacao_anos_iniciais_municipios_2025.ods",
+   "divulgacao_anos_iniciais_municipios_2025/divulgacao_anos_iniciais_municipios_2025.xlsx",
+   "divulgacao_anos_iniciais_municipios_2025/md5_divulgacao_anos_iniciais_municipios_2025.txt"
+  ],
+  "linhas": 14547
+ },
+ "anos_finais_2025": {
+  "status": 200,
+  "tam": 24381009,
+  "arquivos": [
+   "divulgacao_anos_finais_municipios_2025/",
+   "divulgacao_anos_finais_municipios_2025/divulgacao_anos_finais_municipios_2025.ods",
+   "divulgacao_anos_finais_municipios_2025/divulgacao_anos_finais_municipios_2025.xlsx",
+   "divulgacao_anos_finais_municipios_2025/md5_divulgacao_anos_finais_municipios_2025.txt"
+  ],
+  "linhas": 14439
+ },
+ "ensino_medio_2025": {
+  "status": 200,
+  "tam": 8531020,
+  "arquivos": [
+   "divulgacao_ensino_medio_municipios_2025/",
+   "divulgacao_ensino_medio_municipios_2025/divulgacao_ensino_medio_municipios_2025.ods",
+   "divulgacao_ensino_medio_municipios_2025/divulgacao_ensino_medio_municipios_2025.xlsx",
+   "divulgacao_ensino_medio_municipios_2025/md5_divulgacao_ensino_medio_municipios_2025.txt"
+  ],
+  "linhas": 11776
+ }
+}
