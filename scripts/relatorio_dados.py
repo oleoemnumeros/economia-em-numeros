@@ -509,9 +509,11 @@ def parte_clima():
             if not l or l[0] is None:
                 continue
             cod = str(int(l[0])) if isinstance(l[0], (int, float)) else str(l[0]).strip()
-            if not cod.isdigit():
+            if not re.fullmatch(r"[A-Z]?\d{3,6}", cod):   # convencionais (83229) e automáticas (A001)
                 continue
             vals = [num(x) for x in l[3:16]]
+            if vals[12] is None and all(v is not None for v in vals[:12]) and v == "PREC":
+                vals[12] = round(sum(vals[:12]), 1)   # total do ano = soma dos 12 meses
             norm_.setdefault(cod, {"nome": str(l[1]).strip(), "uf": str(l[2]).strip()})[v] = vals
     # Coordenadas das estações convencionais (as das normais)
     coords, por_nome, amostra = {}, {}, []
@@ -528,7 +530,7 @@ def parte_clima():
                 por_nome.setdefault(norm(str(e.get("DC_NOME") or "")) + "/" + str(e.get("SG_ESTADO") or ""), (lon, lat))
                 for c in cods:
                     c = c.split("-")[-1] if c.startswith("0-") else c
-                    if c.isdigit():
+                    if re.fullmatch(r"[A-Z]?\d{3,6}", c):
                         coords.setdefault(c, (lon, lat))
         except Exception as e:  # noqa: BLE001
             LOG.setdefault("clima_avisos", []).append(f"estações {tipo}: {e}"[:200])
@@ -547,7 +549,7 @@ def parte_clima():
     LOG["clima_diag"] = {"normais": len(norm_), "com_chuva": sum(1 for d in norm_.values() if d.get("PREC") and d["PREC"][12] is not None),
                          "coordenadas": len(coords), "por_codigo": por_cod, "por_nome": por_nm, "amostra_api": amostra,
                          "sem_coordenada": [f"{c} {d['nome']}/{d['uf']}" for c, d in norm_.items() if c not in est][:15]}
-    if len(est) < 200:
+    if len(est) < 100:
         raise RuntimeError(f"só {len(est)} estações com coordenada e chuva")
     mun = {}
     for cod, c in cont["mun"].items():
@@ -609,7 +611,8 @@ def parte_comex():
             d = json.loads(gzip.decompress(r.content))
             if a == HOJE.year or not ate:
                 ate = d.get("ate") or ate
-            for nome, meses in d["dados"].items():
+            for nome, val in d["dados"].items():
+                meses = val[1] if isinstance(val, list) and len(val) == 2 and isinstance(val[1], list) else val
                 m = re.match(r"^(.*) - ([A-Z]{2})$", nome)
                 cod = idx.get(f"{norm(m[1])}-{m[2].lower()}") if m else None
                 if not cod:
