@@ -28,6 +28,42 @@ def get(path, params, timeout=120):
     raise err
 
 
+def diag(ini, fim):
+    x, y = comp["83229"]["xy"]
+    d = 0.03
+    geo = json.dumps({"type": "Polygon", "coordinates": [[[x - d, y - d], [x + d, y - d], [x + d, y + d], [x - d, y + d], [x - d, y - d]]]})
+    out = {}
+    t0 = time.time()
+    r = get("submitDataRequest/", {"datatype": 0, "begintime": ini, "endtime": fim, "intervaltype": 0, "operationtype": 5, "geometry": geo})
+    out["submit"] = r.text[:200]
+    jid = r.text.strip().strip('[]"')
+    prs = []
+    for _ in range(150):
+        time.sleep(4)
+        pr = get("getDataRequestProgress/", {"id": jid}, 60).text.strip()
+        prs.append(pr)
+        if pr in ("[100.0]", "[100]", "[-1]"):
+            break
+    out["progresso"] = prs[-5:]
+    dd = get("getDataFromRequest/", {"id": jid}, 300)
+    out["status"] = dd.status_code
+    out["inicio"] = dd.text[:300]
+    try:
+        j = dd.json()
+        out["n"] = len(j.get("data", []))
+        out["chaves"] = list(j)[:10]
+    except Exception as e:  # noqa: BLE001
+        out["json_erro"] = str(e)[:100]
+    out["s"] = round(time.time() - t0)
+    return out
+
+
+log = {f"{a}": diag(a, b) for a, b in (("01/01/2020", "12/31/2020"), ("01/01/2011", "12/31/2020"), ("01/01/1991", "12/31/2020"))}
+json.dump(log, open(f"{OUT}/_diag.json", "w"), ensure_ascii=False, indent=1)
+print(json.dumps(log, ensure_ascii=False, indent=1))
+raise SystemExit(0)
+
+
 def uma(c):
     if time.time() > FIM:
         return c, None
