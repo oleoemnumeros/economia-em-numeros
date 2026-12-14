@@ -1,72 +1,75 @@
 {
- "rodou": "2026-12-14T20:12:50+00:00",
- "base": {
-  "municipios": 5571,
-  "s": 1
- },
- "ibge": {
-  "municipios": 5571,
-  "com_pib": 5570,
-  "s": 105
- },
- "malhas": {
-  "municipios": 5570,
-  "s": 28
- },
+ "rodou": "2026-12-14T20:59:50+00:00",
  "tse": {
-  "municipios": 5554,
-  "nao_casados": [
-   "BA/CAMACÃ",
-   "MA/GOVERNADOR EDISON LOBÃO",
-   "MG/BARÃO DE MONTE ALTO",
-   "MG/DONA EUSÉBIA",
-   "MG/SÃO THOMÉ DAS LETRAS",
-   "MT/SANTO ANTÔNIO DO LEVERGER",
-   "PA/ELDORADO DOS CARAJÁS",
-   "PR/MUNHOZ DE MELLO",
-   "RN/BOA SAÚDE",
-   "RO/ALVORADA DO OESTE",
-   "RO/ESPIGÃO DO OESTE",
-   "RR/SÃO LUIZ",
-   "SE/AMPARO DE SÃO FRANCISCO",
-   "SP/SÃO LUÍS DO PARAITINGA"
-  ],
-  "s": 12
+  "municipios": 5568,
+  "nao_casados": [],
+  "s": 13
  },
- "ideb": {
-  "municipios": 5571,
-  "anos": {
-   "ai": 2025,
-   "af": 2025,
-   "em": 2025
-  },
-  "s": 114
+ "clima_diag": {
+  "normais": 223,
+  "com_chuva": 182,
+  "coordenadas": 1323,
+  "por_codigo": 64,
+  "por_nome": 71,
+  "amostra_api": [
+   {
+    "CD_OSCAR": "0-2000-0-82353",
+    "CD_ESTACAO": "82353",
+    "CD_WSI": "0-76-0-1500602000W82353",
+    "DC_NOME": "ALTAMIRA",
+    "SG_ESTADO": "PA",
+    "VL_LATITUDE": "-3.21416666",
+    "VL_LONGITUDE": "-52.21305555"
+   },
+   {
+    "CD_OSCAR": "0-2000-0-83007",
+    "CD_ESTACAO": "83007",
+    "CD_WSI": "0-76-0-3304557000W83007",
+    "DC_NOME": "ALTO DA BOA VISTA",
+    "SG_ESTADO": "RJ",
+    "VL_LATITUDE": "-22.96583333",
+    "VL_LONGITUDE": "-43.27916666"
+   },
+   {
+    "CD_OSCAR": "0-2000-0-82590",
+    "CD_ESTACAO": "82590",
+    "CD_WSI": "0-76-0-2401008000W82590",
+    "DC_NOME": "APODI",
+    "SG_ESTADO": "RN",
+    "VL_LATITUDE": "-5.62666666",
+    "VL_LONGITUDE": "-37.815"
+   }
+  ],
+  "sem_coordenada": [
+   "82989 AGUA BRANCA/AL",
+   "83249 ALAGOINHAS/BA",
+   "82353 ALTAMIRA/PA",
+   "82970 ALTO PARNAIBA/MA",
+   "82890 ARCOVERDE/PE",
+   "82696 AREIA/PB",
+   "83049 AVELAR (P.DO ALFERES)/RJ",
+   "83179 BARRA/BA",
+   "82410 BENJAMIN CONSTANT/AM",
+   "83557 BOA ESPERANCA/ES",
+   "83533 BOM DESPACHO/MG",
+   "83919 BOM JESUS/RS",
+   "83288 BOM JESUS DA LAPA/BA",
+   "82975 BOM JESUS DO PIAUI/PI",
+   "83589 C. DO MATO DENTRO/MG"
+  ]
  },
  "clima": {
-  "erro": "RuntimeError: só 64 estações com coordenada e chuva (normais: 223, coordenadas: 1323)",
-  "tb": "Traceback (most recent call last):\n  File \"/home/runner/work/economia-em-numeros/economia-em-numeros/scripts/relatorio_dados.py\", line 778, in main\n    LOG[p] = PARTES[p]()\n             ^^^^^^^^^^^\n  File \"/home/runner/work/economia-em-numeros/economia-em-numeros/scripts/relatorio_dados.py\", line 530, in parte_clima\n    raise RuntimeError(f\"só {len(est)} estações com coordenada e chuva (normais: {len(norm_)}, coordenadas: {len(coords)})\")\nRuntimeError: só 64 estações com coordenada e chuva (normais: 223, coordenadas: 1323)\n"
- },
- "emendas": {
-  "municipios": 5424,
-  "ano_max": 2026,
-  "s": 2
- },
- "comex": {
-  "erro": "TypeError: unsupported operand type(s) for +: 'int' and 'str'",
-  "tb": "Traceback (most recent call last):\n  File \"/home/runner/work/economia-em-numeros/economia-em-numeros/scripts/relatorio_dados.py\", line 778, in main\n    LOG[p] = PARTES[p]()\n             ^^^^^^^^^^^\n  File \"/home/runner/work/economia-em-numeros/economia-em-numeros/scripts/relatorio_dados.py\", line 597, in parte_comex\n    out.setdefault(cod, {}).setdefault(k, {})[str(a)] = sum(v for v in meses if v)\n                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: unsupported operand type(s) for +: 'int' and 'str'\n"
+  "erro": "RuntimeError: só 135 estações com coordenada e chuva",
+  "tb": "Traceback (most recent call last):\n  File \"/home/runner/work/economia-em-numeros/economia-em-numeros/scripts/relatorio_dados.py\", line 799, in main\n    LOG[p] = PARTES[p]()\n             ^^^^^^^^^^^\n  File \"/home/runner/work/economia-em-numeros/economia-em-numeros/scripts/relatorio_dados.py\", line 551, in parte_clima\n    raise RuntimeError(f\"só {len(est)} estações com coordenada e chuva\")\nRuntimeError: só 135 estações com coordenada e chuva\n"
  },
  "siconfi": {
-  "baixadas_agora": 360,
-  "na_fila": 5211,
-  "erros": 13,
+  "baixadas_agora": 419,
+  "na_fila": 4792,
+  "erros": 1,
   "exemplos_erro": [
-   "HTTP 429",
-   "HTTP 429",
-   "HTTP 429",
-   "HTTP 429",
    "HTTP 429"
   ],
   "ano_fim": 2025,
-  "s": 2201
+  "s": 2468
  }
 }
