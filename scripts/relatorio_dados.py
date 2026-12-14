@@ -70,7 +70,8 @@ def get(url, tentativas=4, timeout=180, sessao=None, **kw):
             return r
         except Exception as e:  # noqa: BLE001
             err = e
-            time.sleep(4 * (t + 1))
+            # 429 = pedidos demais: espera mais (o Siconfi limita a frequência)
+            time.sleep((15 if "429" in str(e) else 4) * (t + 1))
     raise err
 
 
