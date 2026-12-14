@@ -322,13 +322,34 @@ def parte_malhas():
 
 
 # ---------------------------------------------------------------- TSE 2024
-APELIDOS_TSE = {  # nome no TSE -> nome no IBGE, quando a grafia difere (do log de não casados)
-    "BA/CAMACÃ": "Camacan", "MA/GOVERNADOR EDISON LOBÃO": "Ribeirãozinho do Maranhão", "MG/BARÃO DE MONTE ALTO": "Barão do Monte Alto",
-    "MG/DONA EUSÉBIA": "Dona Euzébia", "MG/SÃO THOMÉ DAS LETRAS": "São Tomé das Letras", "MT/SANTO ANTÔNIO DO LEVERGER": "Santo Antônio de Leverger",
-    "PA/ELDORADO DOS CARAJÁS": "Eldorado do Carajás", "PR/MUNHOZ DE MELLO": "Munhoz de Melo", "RN/BOA SAÚDE": "Januário Cicco",
-    "RO/ALVORADA DO OESTE": "Alvorada D'Oeste", "RO/ESPIGÃO DO OESTE": "Espigão D'Oeste", "RR/SÃO LUIZ": "São Luiz do Anauá",
-    "SE/AMPARO DE SÃO FRANCISCO": "Amparo do São Francisco", "SP/SÃO LUÍS DO PARAITINGA": "São Luiz do Paraitinga",
+# Nomes antigos ou grafias diferentes (TSE e Comex Stat) -> nome no IBGE, por UF
+_APELIDOS = {
+    "RN": {"Arês": "Arez", "Açu": "Assú", "Presidente Juscelino": "Serra Caiada", "Boa Saúde": "Januário Cicco"},
+    "PE": {"Belém de São Francisco": "Belém do São Francisco", "Lagoa do Itaenga": "Lagoa de Itaenga"},
+    "MG": {"Brasópolis": "Brazópolis", "Dona Eusébia": "Dona Euzébia", "São Thomé das Letras": "São Tomé das Letras",
+           "Barão de Monte Alto": "Barão do Monte Alto"},
+    "PA": {"Eldorado dos Carajás": "Eldorado do Carajás", "Santa Isabel do Pará": "Santa Izabel do Pará"},
+    "SP": {"Embu": "Embu das Artes", "São Luís do Paraitinga": "São Luiz do Paraitinga"},
+    "TO": {"Fortaleza do Tabocão": "Tabocão", "São Valério da Natividade": "São Valério"},
+    "MA": {"Governador Edison Lobão": "Ribeirãozinho do Maranhão"},
+    "CE": {"Itapagé": "Itapajé"},
+    "RJ": {"Parati": "Paraty", "Trajano de Moreis": "Trajano de Moraes"},
+    "SC": {"Piçarras": "Balneário Piçarras", "Presidente Castelo Branco": "Presidente Castello Branco"},
+    "MT": {"Poxoréo": "Poxoréu", "Santo Antônio do Leverger": "Santo Antônio de Leverger"},
+    "BA": {"Santa Teresinha": "Santa Terezinha", "Camacã": "Camacan"},
+    "PB": {"Seridó": "São Vicente do Seridó", "São Sebastião da Lagoa de Roça": "São Sebastião de Lagoa de Roça"},
+    "RR": {"São Luiz": "São Luiz do Anauá"},
+    "RO": {"Alvorada do Oeste": "Alvorada D'Oeste", "Espigão do Oeste": "Espigão D'Oeste"},
+    "PR": {"Munhoz de Mello": "Munhoz de Melo"},
+    "SE": {"Amparo de São Francisco": "Amparo do São Francisco"},
 }
+APELIDOS = {(uf, norm(a)): norm(b) for uf, d in _APELIDOS.items() for a, b in d.items()}
+
+
+def casar(idx: dict, uf: str, nome: str):
+    """Código IBGE do município pelo nome e UF, tolerando acentos e os nomes antigos conhecidos."""
+    n = norm(nome)
+    return idx.get((uf, n)) or idx.get((uf, APELIDOS.get((uf, n), "")))
 PARTICULAS = {"de", "da", "do", "das", "dos", "e"}
 
 
@@ -353,7 +374,7 @@ def parte_tse():
                 if "ordin" not in norm(l[ix["NM_TIPO_ELEICAO"]]):
                     continue
                 uf, nm = l[ix["SG_UF"]], l[ix["NM_MUNICIPIO"]]
-                cod = idx.get((uf, norm(APELIDOS_TSE.get(f"{uf}/{nm}", nm))))
+                cod = casar(idx, uf, nm)
                 if not cod:
                     nao_casados.add(f"{uf}/{nm}")
                     continue
@@ -502,6 +523,7 @@ def parte_clima():
     if not cont:
         raise RuntimeError("rode a parte 'malhas' primeiro (centro de cada município)")
     norm_: dict = {}
+    rejeitadas: list = []
     for v in ("PREC", "TMAX", "TMIN"):
         r = get(f"https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-{v}.xlsx", timeout=300)
         ws = openpyxl.load_workbook(io.BytesIO(r.content), read_only=True).worksheets[0]
@@ -510,6 +532,8 @@ def parte_clima():
                 continue
             cod = str(int(l[0])) if isinstance(l[0], (int, float)) else str(l[0]).strip()
             if not re.fullmatch(r"[A-Z]?\d{3,6}", cod):   # convencionais (83229) e automáticas (A001)
+                if v == "PREC" and len(rejeitadas) < 8:
+                    rejeitadas.append(str(l[:3])[:80])
                 continue
             vals = [num(x) for x in l[3:16]]
             if vals[12] is None and all(v is not None for v in vals[:12]) and v == "PREC":
@@ -546,7 +570,7 @@ def parte_clima():
             por_nm += 1 if xy else 0
         if xy:
             est[c] = {"n": d["nome"], "uf": d["uf"], "xy": [round(xy[0], 4), round(xy[1], 4)], "p": d["PREC"], "tx": d.get("TMAX"), "tn": d.get("TMIN")}
-    LOG["clima_diag"] = {"normais": len(norm_), "com_chuva": sum(1 for d in norm_.values() if d.get("PREC") and d["PREC"][12] is not None),
+    LOG["clima_diag"] = {"normais": len(norm_), "linhas_rejeitadas": rejeitadas, "com_chuva": sum(1 for d in norm_.values() if d.get("PREC") and d["PREC"][12] is not None),
                          "coordenadas": len(coords), "por_codigo": por_cod, "por_nome": por_nm, "amostra_api": amostra,
                          "sem_coordenada": [f"{c} {d['nome']}/{d['uf']}" for c, d in norm_.items() if c not in est][:15]}
     if len(est) < 100:
@@ -600,7 +624,7 @@ def parte_emendas():
 # ---------------------------------------------------------------- comércio exterior (Comex em Números)
 def parte_comex():
     base = base_municipios()
-    idx = {f"{norm(nome)}-{uf.lower()}": c for c, (nome, uf, *_r) in base.items()}
+    idx = {(uf, norm(nome)): c for c, (nome, uf, *_r) in base.items()}
     out: dict = {}
     ate, falta = None, set()
     for fl, k in (("export", "x"), ("import", "m")):
@@ -614,7 +638,7 @@ def parte_comex():
             for nome, val in d["dados"].items():
                 meses = val[1] if isinstance(val, list) and len(val) == 2 and isinstance(val[1], list) else val
                 m = re.match(r"^(.*) - ([A-Z]{2})$", nome)
-                cod = idx.get(f"{norm(m[1])}-{m[2].lower()}") if m else None
+                cod = casar(idx, m[2], m[1]) if m else None
                 if not cod:
                     falta.add(nome)
                     continue
