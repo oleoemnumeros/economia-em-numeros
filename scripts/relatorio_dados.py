@@ -769,16 +769,17 @@ def parte_siconfi(minutos: float, forcar=False):
         fila.append(cod)
     fim = time.time() + minutos * 60
     feitos, erros = 0, []
-    sessoes = [requests.Session() for _ in range(4)]
+    n = 3   # com 4 em paralelo o Siconfi começa a responder 429 (pedidos demais)
+    sessoes = [requests.Session() for _ in range(n)]
 
     def um(args):
         i, cod = args
-        return cod, siconfi_cidade(cod, sessoes[i % 4], ano_fim)
-    with cf.ThreadPoolExecutor(4) as ex:
+        return cod, siconfi_cidade(cod, sessoes[i % n], ano_fim)
+    with cf.ThreadPoolExecutor(n) as ex:
         it = iter(enumerate(fila))
         rodando = set()
         while True:
-            while len(rodando) < 4 and time.time() < fim:
+            while len(rodando) < n and time.time() < fim:
                 try:
                     rodando.add(ex.submit(um, next(it)))
                 except StopIteration:

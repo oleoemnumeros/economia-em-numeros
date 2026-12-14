@@ -14,11 +14,6 @@ on:
         description: "Tempo para o Siconfi"
         required: false
         default: "40"
-  push:
-    branches: [relatorio-municipio]
-    paths:
-      - "scripts/relatorio_dados.py"
-      - ".github/workflows/relatorio.yml"
 
 permissions:
   contents: write
