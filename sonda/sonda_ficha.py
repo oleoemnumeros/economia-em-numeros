@@ -5,7 +5,7 @@ import requests
 COD = os.environ.get("COD", "2927408")
 NOME = os.environ.get("NOME_TSE", "SALVADOR")
 UF = os.environ.get("UF", "BA")
-OUT = "sonda/out2"
+OUT = "sonda/out3"
 os.makedirs(OUT, exist_ok=True)
 UA = {"User-Agent": "Mozilla/5.0 (compatible; EconomiaEmNumeros/1.0)"}
 log = {}
@@ -40,15 +40,32 @@ def json_de(url, **kw):
 IBGE = "https://servicodados.ibge.gov.br/api"
 SIDRA = "https://apisidra.ibge.gov.br/values"
 
-TSE_MUN = os.environ.get("TSE_MUN", "38490")
-def tse_json():
+
+def tse_zip():
     out = {}
-    for cargo in ("0011", "0013"):
-        url = f"https://resultados.tse.jus.br/oficial/ele2024/619/dados-simplificados/{UF.lower()}/{UF.lower()}{TSE_MUN}-c{cargo}-e000619-r.json"
-        out[cargo] = json_de(url)
+    for url in ("https://cdn.tse.jus.br/estatistica/sead/odsele/votacao_candidato_munzona/votacao_candidato_munzona_2024.zip",
+                f"https://cdn.tse.jus.br/estatistica/sead/odsele/votacao_candidato_munzona/votacao_candidato_munzona_2024_{UF}.zip"):
+        r = get(url, timeout=600)
+        out[url] = {"status": r.status_code, "tam": len(r.content), "inicio": r.content[:40].hex()}
+        if r.content[:2] != b"PK":
+            continue
+        z = zipfile.ZipFile(io.BytesIO(r.content))
+        out["arquivos"] = z.namelist()
+        arqs = [n for n in z.namelist() if n.lower().endswith(".csv") and f"_{UF}" in n.upper()]
+        tot = {}
+        for arq in arqs:
+            with z.open(arq) as f:
+                cab = None
+                for l in csv.reader(io.TextIOWrapper(f, encoding="latin-1"), delimiter=";"):
+                    if cab is None:
+                        cab = l; ix = {c: i for i, c in enumerate(cab)}; out["cab"] = cab; continue
+                    if l[ix["NM_UE"]].upper() != NOME:
+                        continue
+                    k = (l[ix["NR_TURNO"]], l[ix["DS_CARGO"]], l[ix["NM_URNA_CANDIDATO"]], l[ix["SG_PARTIDO"]], l[ix["DS_SIT_TOT_TURNO"]])
+                    tot[k] = tot.get(k, 0) + int(l[ix["QT_VOTOS_NOMINAIS"]] or 0)
+        out["linhas"] = [list(k) + [v] for k, v in sorted(tot.items(), key=lambda kv: -kv[1])]
+        break
     return out
-tarefa("tse_2024", tse_json)
-for t in ("9509", "9426", "6449"):
-    tarefa(f"sidra_{t}", lambda t=t: json_de(f"{SIDRA}/t/{t}/n6/{COD}/v/all/p/last%203"))
+tarefa("tse_2024", tse_zip)
 salva("_log", log)
 print(json.dumps({k: v.get("ok") for k, v in log.items()}, indent=1))

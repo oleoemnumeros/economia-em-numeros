@@ -17,4 +17,4 @@ jobs:
       - run: python sonda/sonda_ficha.py
       - run: |
           git config user.name sonda && git config user.email sonda@x
-          git add sonda/out sonda/out2 && git commit -m "sonda: saída" && git push
+          git add sonda/out sonda/out2 sonda/out3 && git commit -m "sonda: saída" && git push
