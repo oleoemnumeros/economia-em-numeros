@@ -1,0 +1,57 @@
+/* Relatório do município: folhas A4 na tela e na impressão */
+:root{--azul:#2f6fbf;--ouro:#b58900;--ink:#0f1d2b;--muted:#566879;--line:#d6dee5;--grid:#e9eef3}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:#e6ebf1;color:var(--ink);font-family:"IBM Plex Sans",Inter,Arial,sans-serif;font-size:10.4pt;line-height:1.45;font-variant-numeric:tabular-nums}
+.rel-barra{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);font-size:14px}
+.rel-barra a{color:var(--ink)}
+.rel-btn{background:var(--ouro);color:#fff!important;border:0;border-radius:8px;padding:9px 16px;font:600 14px "IBM Plex Sans",Arial,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.rel-btn:hover{filter:brightness(1.07)}
+#rel{padding:20px 0 40px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.pg{position:relative;width:210mm;height:297mm;padding:15mm 16mm 22mm;background:#fff;box-shadow:0 2px 12px rgba(15,29,43,.12);overflow:hidden}
+.pg.carregando{height:auto;min-height:60mm}
+h1,h2,h3{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",Arial,sans-serif;margin:0;line-height:1.15}
+.kick{margin:0 0 4px;font-size:8.5pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ouro)}
+h2{font-size:19pt;font-weight:700;margin-bottom:10px;text-wrap:balance}
+h3{font-size:10.5pt;font-weight:700;margin:12px 0 5px}
+p{margin:5px 0}
+.fonte{margin-top:8px;padding-top:5px;border-top:1px solid var(--line);font-size:7.8pt;color:var(--muted)}
+.nota{font-size:8.5pt;color:var(--muted)}
+.leg{font-size:8.2pt;color:var(--muted);margin-top:1px}
+.rodape{position:absolute;left:16mm;right:16mm;bottom:9mm;display:flex;justify-content:space-between;font-size:7.5pt;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 10px}
+.kpi{border:1px solid var(--line);border-top:3px solid var(--ouro);border-radius:6px;padding:7px 9px}
+.kv{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",Arial,sans-serif;font-weight:700;font-size:15pt;line-height:1.1}
+.kr{font-size:8pt;color:var(--muted);margin-top:3px;line-height:1.3}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.c-mapa{grid-template-columns:.8fr 1.2fr}
+.tb{width:100%;border-collapse:collapse;font-size:8.7pt}
+.tb th{text-align:left;font-size:7.6pt;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);border-bottom:1.5px solid var(--ink);padding:4px 5px}
+.tb td{border-bottom:1px solid var(--line);padding:3.5px 5px;vertical-align:top}
+.tb .r{text-align:right;white-space:nowrap}
+.bul{padding-left:16px;margin:4px 0}.bul li{margin:4px 0}
+.sum{list-style:none;padding:0;margin:0}
+.sum li{display:flex;justify-content:space-between;border-bottom:1px dotted var(--line);padding:4px 0;font-size:9.6pt}
+svg text{font-family:"IBM Plex Sans",Inter,Arial,sans-serif}
+svg text.ax{font-size:9px;fill:var(--muted)}
+svg text.v{font-size:9px;fill:var(--ink);font-weight:600}
+svg text.lab{font-size:9.5px;fill:var(--ink)}
+.capa{display:flex;flex-direction:column}
+.capa-top{font-size:9pt;color:var(--muted);display:flex;gap:6px}
+.capa-top b{color:var(--ink)}
+.capa-k{margin:24mm 0 4px;font-size:10pt;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ouro)}
+.capa h1{font-size:42pt;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.capa h1 span{font-weight:400;color:var(--muted);font-size:28pt}
+.capa-sub{font-size:12pt;max-width:150mm}
+.capa-mapa{width:105mm;height:85mm;margin:6mm auto;display:flex;align-items:center;justify-content:center}
+.capa-mapa svg{max-height:85mm}
+.capa-pe{margin-top:auto;border-top:1px solid var(--line);padding-top:8px;font-size:8.5pt;color:var(--muted)}
+.vazio{border:1px dashed var(--line);border-radius:8px;padding:12px 14px;color:var(--muted);font-size:9.5pt}
+@media print{
+  @page{size:A4;margin:0}
+  body{background:#fff}
+  .rel-barra{display:none}
+  #rel{padding:0;gap:0;display:block}
+  .pg{box-shadow:none;break-after:page;page-break-after:always}
+  .pg:last-child{break-after:auto;page-break-after:auto}
+}

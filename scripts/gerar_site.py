@@ -29,6 +29,8 @@ DOMINIO = "economiaemnumeros.com.br"
 BASE = f"https://{DOMINIO}"
 # Contador de visitas (GoatCounter: sem cookies, não precisa de aviso de LGPD)
 GOAT = '<script data-goatcounter="https://economiaemnumeros.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>'
+FONTES_GOOGLE = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+                 '<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">')
 
 # Família em Números: para incluir um novo portal, acrescente uma linha nesta lista
 FAMILIA = [
@@ -4530,7 +4532,8 @@ def pg_mun(B: Base, m: dict) -> str:
         aviso = card('<h2>Contas da prefeitura</h2><p>A prefeitura ainda não tem as contas anuais utilizáveis no Tesouro Nacional, ou entregou fora do padrão. '
                      'Assim que houver dado, a ficha mostra de onde vem e para onde vai o dinheiro.</p>')
         dest = aviso
-    corpo = (f'{hero}<div class="tiles{" t5" if len(tiles) == 5 else ""}">{"".join(tiles)}</div>'
+    rel = B.rel["card"](m, mun_url(m), m["cod"] in B.rel["pdf"]) if getattr(B, "rel", None) else ""
+    corpo = (f'{hero}<div class="tiles{" t5" if len(tiles) == 5 else ""}">{"".join(tiles)}</div>{rel}'
              f'{colunas(graf) if len(graf) > 1 else "".join(graf)}{comp}{dest}{card_divida_mun(B, m)}{card_fpm_mun(B, m)}{card_emp_mun(B, m)}{card_sal_mun(B, m)}{mun_busca_html(B, "Busque outra cidade")}{mun_mesmo_porte(B, m)}{mun_links_irmaos(B, m)}'
              + card(mun_texto(B) + f'<p class="small"><a href="/municipios/{uf["slug"]}/">Ver as cidades {uf_de(m["uf2"], esc(uf["nome"]))}</a> · <a href="/municipios/">Municípios do Brasil</a></p>'))
     desc = (f"A população de {nome} é de {nf(m['pop'], 0)} habitantes ({x['pop_ano']}) e o PIB é de {brl_abrev(m['pib'])} em {x['pib_ano']} (R$ {nf(m['pc'], 0)} per capita)"
@@ -5874,7 +5877,14 @@ def gerar(dados_path: Path, saida: Path, calendario_path: Path = RAIZ / "data" /
             paginas.append((pais_url(p), pg_pais(B, p)))
         escrever(saida, "/paises/busca.json", paises_indice(B))
         paises_csv(B)
+    B.rel = None
     if B.tem_mun:
+        import relatorio_site
+        rel_urls, rel_pdfs = relatorio_site.gerar(saida, {c: B.mun["mun"][c] for c in B.mun["fichas"]}, mun_url, dados["gerado_em"][:10], GOAT,
+                                                  FONTES_GOOGLE, BASE, dados=(Path(mun_path).parent if mun_path else RAIZ / "data"))
+        if rel_urls:
+            B.rel = {"pdf": {x[2]: x[1] for x in rel_pdfs}, "card": relatorio_site.card_link}
+            extras += rel_urls
         paginas.append(("/municipios/", pg_mun_hub(B)))
         for a in sorted(B.mun["uf"].values(), key=lambda a: a["nome"]):
             if a["fichas"]:
@@ -5917,9 +5927,9 @@ def gerar(dados_path: Path, saida: Path, calendario_path: Path = RAIZ / "data" /
     escrever(saida, "/404.html", pg_404(B))
     (saida / "busca-geral.json").write_text(busca_geral(B, paginas), encoding="utf-8")
     # arquivos estáticos
-    (saida / "assets").mkdir()
+    (saida / "assets").mkdir(exist_ok=True)
     v = dados["gerado_em"][:10]
-    for nome in ("estilo.css", "calc.js", "aluguel.js", "graficos.js", "busca.js", "familia.js", "familia-graficos.js", "familia-compartilhar.js", "familia-busca.js"):
+    for nome in ("relatorio.js", "relatorio.css", "estilo.css", "calc.js", "aluguel.js", "graficos.js", "busca.js", "familia.js", "familia-graficos.js", "familia-compartilhar.js", "familia-busca.js"):
         shutil.copy(SITE / nome, saida / "assets" / nome)
     shutil.copy(SITE / "favicon.svg", saida / "favicon.svg")
     if not desenhar_og(B, saida / "assets" / "og.png"):          # sem Pillow, usa a imagem pronta

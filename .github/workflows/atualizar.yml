@@ -73,6 +73,16 @@ jobs:
       - name: Gerar site
         run: python scripts/gerar_site.py
 
+      # Relatório do município: PDFs prontos das 50 maiores cidades (as outras imprimem pelo navegador)
+      - name: Navegador para os PDFs do relatório
+        continue-on-error: true
+        run: |
+          pip install playwright==1.49.1
+          python -m playwright install --with-deps chromium
+
+      - name: PDFs do relatório (50 maiores cidades)
+        run: python scripts/relatorio_pdf.py docs
+
       # Os resumos da semana e do mês nascem na geração do site e ficam guardados: o histórico cresce sozinho.
       - name: Guardar os resumos novos
         run: |
