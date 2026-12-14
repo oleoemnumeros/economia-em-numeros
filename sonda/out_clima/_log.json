@@ -1,0 +1,126 @@
+{
+ "PREC": {
+  "abas": [
+   "PREC"
+  ],
+  "linhas": 224
+ },
+ "TMAX": {
+  "abas": [
+   "TMAX"
+  ],
+  "linhas": 193
+ },
+ "TMIN": {
+  "abas": [
+   "TMIN"
+  ],
+  "linhas": 197
+ },
+ "estacoes_M": {
+  "status": 200,
+  "n": 85
+ },
+ "estacoes_T": {
+  "status": 200,
+  "n": 664
+ },
+ "catalogo_conv": {
+  "status": 200,
+  "tam": 59869,
+  "links": [
+   "/favicons/manifest.json"
+  ]
+ },
+ "catalogo_aut": {
+  "status": 200,
+  "tam": 59868,
+  "links": [
+   "/favicons/manifest.json"
+  ]
+ },
+ "normais_pagina": {
+  "status": 200,
+  "tam": 87855,
+  "links": [
+   "/favicons/manifest.json",
+   "https://portal.inmet.gov.br/uploads/normais/01-Temperatura-Média-Compensada-Bulbo-Seco-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/02-Temperatura-Máxima-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/03-Temperatura-Mínima-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/06-Número-de-dias-no-mês-ou-no-ano-com-temperaturas-maior-ou-igual-a-25-Graus-NCB_1981-2010_2026-03-18-113133_vqul.xls",
+   "https://portal.inmet.gov.br/uploads/normais/07-Número-de-dias-no-mês-ou-no-ano-com-temperaturas-maior-ou-igual-a-30-Graus-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/08-Número-de-dias-no-mês-ou-no-ano-com-temperaturas-maior-ou-igual-a-35-Graus-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/09-Número-de-dias-no-mês-ou-no-ano-com-temperaturas-maior-ou-igual-a-40-Graus-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/10-Número-de-dias-no-mês-ou-no-ano-com-temperaturas-menor-ou-igual-a-10-Graus-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/12-Temperatura-média-compensada-bulbo-umido-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/14-Temperatura-do-ponto-de-orvalho-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/15-Pressão-atmosférica-ao-nível-do-barômetro-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/16-Pressão-ao-nível-médio-do-mar-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/17-Pressão-do-vapor-medio-Equacão-de-Tetens-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/18-Insolação-total-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/19-Evaporação-total-Evaporímetro-Piche-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/20-Nebulosidade-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/21-Nebulosidade-horária-NCB_1981-2010-Alt-28-05-2018.xls",
+   "https://portal.inmet.gov.br/uploads/normais/24-Umidade-Relativa-do-ar-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/27-Umidade-Relativa-do-ar-horária-NCB_1981-2010-Alt-28-05-2018.xls",
+   "https://portal.inmet.gov.br/uploads/normais/30-Precipitação-Acumulada-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/32-Precipitação-Decendial-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/35-Número-de-dias-no-decêndio-com-precipitação-maior-ou-igual-a-1mm-no-decêndio-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/36-Número-de-períodos-no-mês-ou-no-ano-com-35-e-10-ou-mais-dias-consecutivos-sem-precipitação-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/37-Número-de-dias-no-mês-ou-no-ano-com-precipitação-maior-ou-igual-a-1-mm-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/38-Número-de-dias-no-mês-ou-no-ano-com-precipitação-maior-ou-igual-a-5-mm-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/39-Número-de-dias-no-mês-ou-no-ano-com-precipitação-maior-ou-igual-a-10-mm-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/40-Número-de-dias-no-mês-ou-no-ano-com-precipitação-maior-ou-igual-a-15-mm-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/41-Número-de-dias-no-mês-ou-no-ano-com-precipitação-maior-ou-igual-a-50-mm-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/42-Número-de-dias-no-mês-ou-no-ano-com-precipitação-maior-ou-igual-a-35-mm-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/44-Intensidade-do-Vento-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/45-Componente-zonal-do-vento-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/46-Componente-meridional-do-vento-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/47-Direção-resultante-do-vento-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/48-Direção-Predominante-do-vento-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/49-Evapotranspiração-Potencial-NCB_1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/Estações-Normal-Climatoógica-1981-2010.xls",
+   "https://portal.inmet.gov.br/uploads/normais/Evaporacao-Total_NCB_1961-1990.xls",
+   "https://portal.inmet.gov.br/uploads/normais/Insolacao-Total_NCB_1961-1990.xls",
+   "https://portal.inmet.gov.br/uploads/normais/Intensidade-Vento_NCB_1961-1990.xls",
+   "https://portal.inmet.gov.br/uploads/normais/Nebulosidade-Horaria_NCB_1961-1990.xls",
+   "https://portal.inmet.gov.br/uploads/normais/Nebulosidade-Mensal_NCB_1961-1990.xls",
+   "https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-DIASEMCH1.xlsx",
+   "https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-ESTAÇÕES.xlsx",
+   "https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-EVAP.xlsx",
+   "https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-EVAPOTM.xlsx",
+   "https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-INSO.xlsx",
+   "https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-NEB.xlsx",
+   "https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-NEBHORA.xlsx",
+   "https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-PDEC.xlsx",
+   "https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-PDENDIAS1.xlsx",
+   "https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-PESEMCH.xlsx",
+   "https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-PEST.xlsx",
+   "https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-PNMM.xlsx",
+   "https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-PREC.xlsx",
+   "https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-PRENDIA50.xlsx",
+   "https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-PRENDIAS1.xlsx",
+   "https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-PRENDIAS10.xlsx",
+   "https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-PRENDIAS100.xlsx",
+   "https://portal.inmet.gov.br/uploads/normais/Normal-Climatologica-PRENDIAS5.xlsx"
+  ]
+ },
+ "chpclim": {
+  "status": 403,
+  "n": 0,
+  "primeiros": [],
+  "ultimos": []
+ },
+ "chirps_mensal": {
+  "status": 403,
+  "n": 0,
+  "primeiros": [],
+  "ultimos": []
+ },
+ "chirps_raiz": {
+  "status": 403,
+  "n": 0,
+  "primeiros": [],
+  "ultimos": []
+ }
+}
