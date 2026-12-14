@@ -1,0 +1,58 @@
+{
+ "01/01/2020": {
+  "submit": "[\"631c8d8c-fddb-4db4-89e4-8c0f439e2838\"]",
+  "progresso": [
+   "[98.5]",
+   "[100.0]"
+  ],
+  "status": 200,
+  "inicio": "{\"data\": [{\"year\": 2020, \"month\": 1, \"day\": 1, \"date\": \"01/01/2020\", \"epochTime\": 1577836800, \"value\": {\"avg\": 4.804197788238525}, \"raw_value\": 4.804197788238525, \"NaN\": 0.0, \"isodate\": \"01/01/2020\"}, {\"year\": 2020, \"month\": 1, \"day\": 2, \"date\": \"01/02/2020\", \"epochTime\": 1577923200, \"value\": {\"avg\"",
+  "n": 366,
+  "chaves": [
+   "data",
+   "polygon_Str_ToPass",
+   "uid",
+   "datatype",
+   "operationtype",
+   "intervaltype",
+   "derived_product"
+  ],
+  "s": 11
+ },
+ "01/01/2011": {
+  "submit": "[\"16ecf5bf-3ce7-479d-a753-c1e3f0a34f74\"]",
+  "progresso": [
+   "[31.16666666666666]",
+   "[42.5]",
+   "[59.500000000000014]",
+   "[73.66666666666667]",
+   "[100.0]"
+  ],
+  "status": 200,
+  "inicio": "{\"data\": [{\"year\": 2011, \"month\": 1, \"day\": 1, \"date\": \"01/01/2011\", \"epochTime\": 1293840000, \"value\": {\"avg\": 0.0}, \"raw_value\": 0.0, \"NaN\": 0.0, \"isodate\": \"01/01/2011\"}, {\"year\": 2011, \"month\": 1, \"day\": 2, \"date\": \"01/02/2011\", \"epochTime\": 1293926400, \"value\": {\"avg\": 0.0}, \"raw_value\": 0.0, \"N",
+  "n": 3653,
+  "chaves": [
+   "data",
+   "polygon_Str_ToPass",
+   "uid",
+   "datatype",
+   "operationtype",
+   "intervaltype",
+   "derived_product"
+  ],
+  "s": 32
+ },
+ "01/01/1991": {
+  "submit": "[\"16737d35-8f34-4cf8-a087-9764ea723d57\", \"Max date range is: 20 years\"]",
+  "progresso": [
+   "[-1]"
+  ],
+  "status": 200,
+  "inicio": "{\"errMsg\": \"error: [Errno 2] No such file or directory: '/mnt/cs-temp/request_out/16737d35-8f34-4cf8-a087-9764ea723d57\\\", \\\"Max date range is: 20 years.txt'\"}",
+  "n": 0,
+  "chaves": [
+   "errMsg"
+  ],
+  "s": 7
+ }
+}
