@@ -1,0 +1,20 @@
+name: sonda-ficha
+on:
+  push:
+    branches: [sonda-ficha]
+    paths: [sonda/sonda_ficha.py, .github/workflows/sonda-ficha.yml]
+permissions:
+  contents: write
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install requests openpyxl
+      - run: python sonda/sonda_ficha.py
+      - run: |
+          git config user.name sonda && git config user.email sonda@x
+          git add sonda/out && git commit -m "sonda: saída" && git push
