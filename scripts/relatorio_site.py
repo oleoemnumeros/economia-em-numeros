@@ -47,6 +47,7 @@ class Fontes:
         self.emendas = _le(r / "emendas.json.gz") or {"mun": {}}
         self.comex = _le(r / "comex.json.gz") or {"mun": {}}
         self.pasta_sic = r / "siconfi"
+        self.pasta_clima_sat = r / "clima_sat"
         self.pasta_malhas = r / "malhas"
         self.emp = _le(dados / "emprego_mun.json")
         self.sal = _le(dados / "salarios.json")
@@ -131,6 +132,9 @@ def dados_cidade(F: Fontes, cod: str, url: str) -> dict:
     if (cl := F.clima["mun"].get(cod)):
         e = F.clima["est"][cl[0]]
         R["cl"] = {"cod": cl[0], "km": cl[1], "n": e["n"], "uf": e["uf"], "p": e["p"], "tx": e.get("tx"), "tn": e.get("tn")}
+    elif (sat := _le(F.pasta_clima_sat / f"{cod}.json")):
+        # sem estação do Inmet a até 50 km: chuva do CHIRPS e temperatura da NASA, com o erro medido no texto
+        R["cl"] = {"sat": 1, "area": sat.get("area"), "p": sat["p"], "tx": sat.get("tx"), "tn": sat.get("tn")}
     sic = F.sic(cod)
     R["sic"] = sic if sic else None
     if F.transf and (t := F.transf["mun"].get(cod)):

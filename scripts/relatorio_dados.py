@@ -574,6 +574,154 @@ def parte_clima():
     return {"estacoes": len(est), "municipios_com_estacao": len(mun)}
 
 
+# ---------------------------------------------------------------- clima estimado (cidades sem estação do Inmet a até 50 km)
+CLIMATESERV = "https://climateserv.servirglobal.net/api/"
+POWER_DIARIO = ("https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX,T2M_MIN&community=AG"
+                "&longitude={x}&latitude={y}&start=19910101&end=20201231&format=JSON")
+
+
+def _desdelta(r, esc):
+    pts, x, y = [], 0, 0
+    for i in range(0, len(r), 2):
+        x += r[i]
+        y += r[i + 1]
+        pts.append([x / esc, y / esc])
+    return pts
+
+
+def poligono_municipio(ct: dict, esc: int = 10000, max_pts: int = 40) -> list:
+    """Maior anel do contorno do município, simplificado até max_pts pontos (o pedido ao ClimateSERV vai no endereço)."""
+    anel = max((_desdelta(r, esc) for r in ct["g"]), key=len)
+    if anel[0] != anel[-1]:
+        anel.append(anel[0])
+    xs, ys = [p[0] for p in anel], [p[1] for p in anel]
+    tol = max(max(xs) - min(xs), max(ys) - min(ys)) / 400
+    simp = _dp(anel, tol)
+    while len(simp) > max_pts:
+        tol *= 1.5
+        simp = _dp(anel, tol)
+    simp = [[round(x, 4), round(y, 4)] for x, y in simp]
+    if simp[0] != simp[-1]:
+        simp.append(simp[0])
+    return simp
+
+
+def _quadrado(xy, d=0.03):
+    x, y = xy
+    return [[x - d, y - d], [x + d, y - d], [x + d, y + d], [x - d, y + d], [x - d, y - d]]
+
+
+def chuva_por_mes(dados: list):
+    """Média de cada mês (mm) a partir da série diária do ClimateSERV; None se faltar muito dado."""
+    soma, anos, dias = [0.0] * 12, set(), 0
+    for it in dados:
+        v = (it.get("value") or {}).get("avg")
+        if v is None or (isinstance(v, float) and math.isnan(v)) or v < 0:
+            continue
+        soma[int(it["month"]) - 1] += v
+        anos.add(int(it["year"]))
+        dias += 1
+    if dias < 365 * 25:
+        return None
+    meses = [round(x / len(anos), 1) for x in soma]
+    return meses + [round(sum(meses), 1)]
+
+
+def _chirps(poligono: list, sessao) -> list:
+    geo = json.dumps({"type": "Polygon", "coordinates": [poligono]}, separators=(",", ":"))
+    dados = []
+    for ini, fim in (("01/01/1991", "12/31/2010"), ("01/01/2011", "12/31/2020")):   # a API aceita até 20 anos por pedido
+        r = get(CLIMATESERV + "submitDataRequest/", sessao=sessao, timeout=120,
+                params={"datatype": 0, "begintime": ini, "endtime": fim, "intervaltype": 0, "operationtype": 5, "geometry": geo})
+        resp = r.json()
+        if not isinstance(resp, list) or len(resp) != 1:
+            raise RuntimeError(f"ClimateSERV recusou o pedido: {str(resp)[:150]}")
+        jid = resp[0]
+        for _ in range(150):
+            time.sleep(4)
+            pr = get(CLIMATESERV + "getDataRequestProgress/", sessao=sessao, timeout=60, params={"id": jid}).json()
+            if pr and (pr[0] >= 100 or pr[0] == -1):
+                break
+        d = get(CLIMATESERV + "getDataFromRequest/", sessao=sessao, timeout=300, params={"id": jid}).json()
+        if "data" not in d:
+            raise RuntimeError(f"ClimateSERV sem dados: {str(d)[:150]}")
+        dados += d["data"]
+    return dados
+
+
+def _temperatura_nasa(xy, sessao) -> dict:
+    p = get(POWER_DIARIO.format(x=round(xy[0], 4), y=round(xy[1], 4)), sessao=sessao, timeout=180).json()["properties"]["parameter"]
+    out = {}
+    for k, nome in (("T2M_MAX", "tx"), ("T2M_MIN", "tn")):
+        soma = [[0.0, 0] for _ in range(12)]
+        for d, v in p[k].items():
+            if v is not None and v > -900:
+                soma[int(d[4:6]) - 1][0] += v
+                soma[int(d[4:6]) - 1][1] += 1
+        meses = [round(a / n, 1) if n else None for a, n in soma]
+        out[nome] = meses + ([round(sum(meses) / 12, 1)] if all(m is not None for m in meses) else [None])
+    return out
+
+
+def clima_sat_cidade(cod: str, ct: dict, sessao) -> dict:
+    out = {"atualizado": HOJE.isoformat(), "periodo": "1991-2020"}
+    p = chuva_por_mes(_chirps(poligono_municipio(ct), sessao))
+    out["area"] = "municipio"
+    if p is None:   # município menor que um pixel do CHIRPS (~5 km): quadrado em volta do centro
+        p = chuva_por_mes(_chirps(_quadrado(ct["c"]), sessao))
+        out["area"] = "centro"
+    if p is None:
+        raise RuntimeError(f"{cod}: CHIRPS sem dados")
+    out["p"] = p
+    out.update(_temperatura_nasa(ct["c"], sessao))
+    return out
+
+
+def parte_clima_sat(minutos: float):
+    """Chuva (CHIRPS, média 1991-2020 no território do município) e temperatura (NASA POWER, 1991-2020) para as cidades
+    sem estação do Inmet a até 50 km. Aos poucos, dentro do tempo dado; cada cidade é baixada uma vez por ano."""
+    clima = le("clima.json.gz")
+    cont = le("contornos.json.gz")
+    if not clima or not cont:
+        raise RuntimeError("faltam clima.json.gz ou contornos.json.gz")
+    fila = []
+    for cod in prioridade():
+        if cod in clima["mun"] or cod not in cont["mun"]:
+            continue
+        d = le(f"clima_sat/{cod}.json")
+        if d and (HOJE - dt.date.fromisoformat(d["atualizado"])).days < 365:
+            continue
+        fila.append(cod)
+    fim = time.time() + minutos * 60
+    n = 6
+    sessoes = [requests.Session() for _ in range(n)]
+    feitos, erros = 0, []
+
+    def um(args):
+        i, cod = args
+        return cod, clima_sat_cidade(cod, cont["mun"][cod], sessoes[i % n])
+    with cf.ThreadPoolExecutor(n) as ex:
+        it = iter(enumerate(fila))
+        rodando = set()
+        while True:
+            while len(rodando) < n and time.time() < fim:
+                try:
+                    rodando.add(ex.submit(um, next(it)))
+                except StopIteration:
+                    break
+            if not rodando:
+                break
+            pronto, rodando = cf.wait(rodando, return_when=cf.FIRST_COMPLETED)
+            for f in pronto:
+                try:
+                    cod, d = f.result()
+                    grava(f"clima_sat/{cod}.json", d)
+                    feitos += 1
+                except Exception as e:  # noqa: BLE001
+                    erros.append(str(e)[:150])
+    return {"baixadas_agora": feitos, "na_fila": len(fila) - feitos, "erros": len(erros), "exemplos_erro": erros[:5]}
+
+
 # ---------------------------------------------------------------- emendas (CGU)
 def parte_emendas():
     r = get("https://portaldatransparencia.gov.br/download-de-dados/emendas-parlamentares/UNICO", timeout=600, allow_redirects=True)
@@ -802,6 +950,7 @@ def main():
     ap.add_argument("partes", nargs="*")
     ap.add_argument("--minutos", type=float, default=30)
     ap.add_argument("--forcar", action="store_true")
+    ap.add_argument("--log", default="_log.json", help="arquivo de log (cada workflow usa o seu, para não conflitar)")
     a = ap.parse_args()
     partes = a.partes or [p for p in PARTES if vencida(p)] + ["siconfi"]
     t0 = time.time()
@@ -809,9 +958,9 @@ def main():
     for p in partes:
         t = time.time()
         try:
-            if p == "siconfi":
-                resta = a.minutos - (time.time() - t0) / 60
-                LOG[p] = parte_siconfi(max(resta, 3), a.forcar)
+            if p in ("siconfi", "clima_sat"):
+                resta = max(a.minutos - (time.time() - t0) / 60, 3)
+                LOG[p] = parte_siconfi(resta, a.forcar) if p == "siconfi" else parte_clima_sat(resta)
             else:
                 LOG[p] = PARTES[p]()
             LOG[p]["s"] = round(time.time() - t)
@@ -820,7 +969,7 @@ def main():
             LOG[p] = {"erro": f"{type(e).__name__}: {e}"[:400], "tb": traceback.format_exc()[-1200:]}
         log(p, json.dumps(LOG[p], ensure_ascii=False)[:1500])
     PASTA.mkdir(parents=True, exist_ok=True)
-    (PASTA / "_log.json").write_text(json.dumps({"rodou": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), **LOG},
+    (PASTA / a.log).write_text(json.dumps({"rodou": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), **LOG},
                                                 ensure_ascii=False, indent=1), encoding="utf-8")
     if falhou:
         print("::warning::alguma parte do relatório falhou; veja data/relatorio/_log.json")

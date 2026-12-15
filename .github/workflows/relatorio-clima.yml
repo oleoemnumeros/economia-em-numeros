@@ -1,0 +1,51 @@
+name: Relatório do município (clima estimado)
+
+on:
+  # Chuva (CHIRPS) e temperatura (NASA) das cidades sem estação do Inmet a até 50 km, aos poucos.
+  # Cada cidade é baixada uma vez por ano; quando a fila acaba, a rodada termina em segundos.
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      minutos:
+        description: "Tempo de coleta"
+        required: false
+        default: "45"
+  push:
+    branches: [relatorio-clima-sat]
+    paths:
+      - "scripts/relatorio_dados.py"
+      - ".github/workflows/relatorio-clima.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: relatorio-clima
+  cancel-in-progress: false
+
+jobs:
+  clima:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependências
+        run: pip install requests==2.32.3
+      - name: Baixar o clima estimado
+        run: python scripts/relatorio_dados.py clima_sat --minutos ${{ inputs.minutos || '45' }} --log _log_clima.json
+      - name: Salvar no repositório
+        if: always()
+        run: |
+          git config user.name "Economia em Números (robô)"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/relatorio
+          if git diff --cached --quiet; then
+            echo "Sem mudanças."
+          else
+            git commit -m "Relatório do município: clima estimado $(date -u +%Y-%m-%d)"
+            bash scripts/git_push_seguro.sh
+          fi

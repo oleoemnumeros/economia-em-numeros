@@ -44,6 +44,18 @@ class TestRobo(unittest.TestCase):
                   (47, 83229, "SALVADOR (ONDINA)", "BA", -13.00583333, -38.50583333)]
         self.assertEqual(rd.coordenadas_estacoes(linhas), {"83229": (-38.50583333, -13.00583333)})
 
+    def test_chuva_por_mes_e_poligono(self):
+        dias = [{"year": 1991 + i // 365, "month": (i % 365) // 31 % 12 + 1, "value": {"avg": 1.0}} for i in range(365 * 30)]
+        p = rd.chuva_por_mes(dias)
+        self.assertEqual(len(p), 13)
+        self.assertAlmostEqual(p[12], 365.0, delta=1)
+        self.assertIsNone(rd.chuva_por_mes(dias[:1000]))          # dado de menos: não estima
+        anel = [[-38.5 + 0.001 * i, -13.0 + (0.002 * i if i < 100 else 0.002 * (200 - i))] for i in range(201)]
+        ct = {"g": [rd._delta(anel + [anel[0]], 10000)], "c": [-38.4, -12.9]}
+        pol = rd.poligono_municipio(ct)
+        self.assertLessEqual(len(pol), 41)
+        self.assertEqual(pol[0], pol[-1])
+
     def test_nomes(self):
         self.assertEqual(rd.norm("Santa Bárbara d'Oeste"), "santabarbaradoeste")
         self.assertEqual(rd.nome_proprio("MARIA DA SILVA E SOUZA"), "Maria da Silva e Souza")
