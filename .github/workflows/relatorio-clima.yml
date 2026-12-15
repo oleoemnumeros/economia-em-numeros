@@ -11,11 +11,6 @@ on:
         description: "Tempo de coleta"
         required: false
         default: "45"
-  push:
-    branches: [relatorio-clima-sat]
-    paths:
-      - "scripts/relatorio_dados.py"
-      - ".github/workflows/relatorio-clima.yml"
 
 permissions:
   contents: write
