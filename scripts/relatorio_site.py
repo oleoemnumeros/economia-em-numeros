@@ -237,14 +237,14 @@ def gerar(saida: Path, municipios: dict, url_de, v: str, goat: str, fontes_css: 
     return urls, fila_pdf
 
 
-def card_link(m: dict, url: str, tem_pdf: bool) -> str:
-    """Chamada na página do município."""
+def card_link(m: dict, url: str, tem_pdf: bool, origem: str = "ficha") -> str:
+    """Chamada para o relatório. origem (ficha, fpm) entra no evento do GoatCounter, para saber de onde vêm as aberturas."""
     return ('<div class="card rel-chamada"><span class="eyebrow">Novo · grátis</span>'
             f'<h2>Relatório completo de {html.escape(m["nome"])}</h2>'
             '<p>População, clima, eleição de 2024, PIB, emprego e salários, Bolsa Família, Ideb, receitas e despesas da prefeitura, '
             'repasses da União e emendas, com a fonte oficial de cada número.</p>'
-            f'<p><a class="ir" href="{url}{REL_URL}" data-goatcounter-click="relatorio/abrir/{m["cod"]}">'
-            f'{"Ver e baixar o PDF" if tem_pdf else "Ver o relatório e salvar em PDF"} →</a></p></div>')
+            f'<p><a class="ir" href="{url}{REL_URL}" data-goatcounter-click="relatorio/abrir/{origem}/{m["cod"]}">'
+            f'{"Ver e baixar o PDF" if tem_pdf else "Ver o relatório e salvar em PDF"}</a></p></div>')   # a seta vem do CSS de .ir
 
 
 def slug_txt(s: str) -> str:

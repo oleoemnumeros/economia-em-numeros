@@ -4259,7 +4259,8 @@ def pg_fpm_mun(B: Base, m: dict) -> str:
         peso = (f'<p>Nas contas que a prefeitura entregou ao Tesouro, o FPM foi <strong>{nf(p, 0)}% da receita de {c_["ano"]}</strong>. '
                 f'<a href="{mun_url(m)}">Veja de onde vem e para onde vai o dinheiro da prefeitura</a>.</p>')
     texto = card(peso + FPM_TEXTO + f'<p class="small"><a href="{FPM_URL}">FPM de todos os municípios</a> · <a href="{mun_url(m)}">PIB e contas de {esc(m["nome"])}</a></p>')
-    corpo = f'{hero}<div class="tiles">{"".join(tiles)}</div>{fpm_extra_card(B, m, f)}{g}{colunas([dec, comp])}{fpm_outros_card(B, m, f)}{fpm_busca_html(B)}{texto}'
+    rel = B.rel["card"](m, mun_url(m), m["cod"] in B.rel["pdf"], "fpm") if getattr(B, "rel", None) and m["cod"] in B.rel["cods"] else ""
+    corpo = f'{hero}<div class="tiles">{"".join(tiles)}</div>{rel}{fpm_extra_card(B, m, f)}{g}{colunas([dec, comp])}{fpm_outros_card(B, m, f)}{fpm_busca_html(B)}{texto}'
     desc = (f"{nome} recebeu {brl_abrev(f['u'])} de FPM em {mes_nome(ult)} e {brl_abrev(f['ytd'])} em {ano}. "
             "Repasses mês a mês e por decêndio (dias 10, 20 e 30), comparação com cidades vizinhas e dados do Tesouro Nacional.")
     cont = [("economia", mun_url(m), f"População e PIB de {m['nome']}", "De onde vem e para onde vai o dinheiro da prefeitura"),
@@ -4532,7 +4533,7 @@ def pg_mun(B: Base, m: dict) -> str:
         aviso = card('<h2>Contas da prefeitura</h2><p>A prefeitura ainda não tem as contas anuais utilizáveis no Tesouro Nacional, ou entregou fora do padrão. '
                      'Assim que houver dado, a ficha mostra de onde vem e para onde vai o dinheiro.</p>')
         dest = aviso
-    rel = B.rel["card"](m, mun_url(m), m["cod"] in B.rel["pdf"]) if getattr(B, "rel", None) else ""
+    rel = B.rel["card"](m, mun_url(m), m["cod"] in B.rel["pdf"], "ficha") if getattr(B, "rel", None) and m["cod"] in B.rel["cods"] else ""
     corpo = (f'{hero}<div class="tiles{" t5" if len(tiles) == 5 else ""}">{"".join(tiles)}</div>{rel}'
              f'{colunas(graf) if len(graf) > 1 else "".join(graf)}{comp}{dest}{card_divida_mun(B, m)}{card_fpm_mun(B, m)}{card_emp_mun(B, m)}{card_sal_mun(B, m)}{mun_busca_html(B, "Busque outra cidade")}{mun_mesmo_porte(B, m)}{mun_links_irmaos(B, m)}'
              + card(mun_texto(B) + f'<p class="small"><a href="/municipios/{uf["slug"]}/">Ver as cidades {uf_de(m["uf2"], esc(uf["nome"]))}</a> · <a href="/municipios/">Municípios do Brasil</a></p>'))
@@ -5883,7 +5884,9 @@ def gerar(dados_path: Path, saida: Path, calendario_path: Path = RAIZ / "data" /
         rel_urls, rel_pdfs = relatorio_site.gerar(saida, {c: B.mun["mun"][c] for c in B.mun["fichas"]}, mun_url, dados["gerado_em"][:10], GOAT,
                                                   FONTES_GOOGLE, BASE, dados=(Path(mun_path).parent if mun_path else RAIZ / "data"))
         if rel_urls:
-            B.rel = {"pdf": {x[2]: x[1] for x in rel_pdfs}, "card": relatorio_site.card_link}
+            feitos = set(rel_urls)
+            B.rel = {"pdf": {x[2]: x[1] for x in rel_pdfs}, "card": relatorio_site.card_link,
+                     "cods": {c for c in B.mun["fichas"] if mun_url(B.mun["mun"][c]) + relatorio_site.REL_URL in feitos}}
             extras += rel_urls
         paginas.append(("/municipios/", pg_mun_hub(B)))
         for a in sorted(B.mun["uf"].values(), key=lambda a: a["nome"]):
