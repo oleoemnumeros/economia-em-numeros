@@ -3,6 +3,7 @@ name: Relatório do município (dados)
 on:
   # O Siconfi é baixado cidade a cidade, aos poucos: a cada 2 horas até cobrir as 5.570, depois só o que venceu.
   schedule:
+    # A cada 2 horas, no minuto 41 (UTC).
     - cron: "41 */2 * * *"
   workflow_dispatch:
     inputs:

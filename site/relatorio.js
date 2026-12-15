@@ -235,7 +235,7 @@
         : "As estimativas anuais do IBGE partem do último censo e são corrigidas quando sai um novo. O Censo 2022 contou " + nf(g.pc) + " moradores, perto do que a estimativa de 2021 indicava.";
       if (popUlt) txt += " A estimativa mais recente, de " + popUlt[0] + ", é de " + nf(popUlt[1]) + " pessoas.";
     } else if (g.pc) txt = "O Censo 2022 contou " + nf(g.pc) + " moradores." + (popUlt ? " A estimativa de " + popUlt[0] + " é de " + nf(popUlt[1]) + "." : "");
-    var semClima = R.cl ? "" : '<p class="nota">Não há estação do Inmet com normal climatológica a até 50 km do centro de ' + esc(NOME) + ". Por isso o relatório não traz o clima da cidade: estimativas de satélite erram demais a chuva local.</p>";
+    var semClima = R.cl ? "" : '<p class="nota">Não há estação do Inmet com normal climatológica a até 50 km do centro de ' + esc(NOME) + ". A estimativa de clima da cidade ainda está sendo calculada e entra numa das próximas atualizações.</p>";
     var tit = g.pc ? (R.c === "5300108" ? "Capital federal" : NOME) + ", com " + nf(g.pc) + " moradores no Censo 2022" : "Território e população";
     secao("territorio", "Território e população", "Território e população", tit,
       '<div class="cols2 c-mapa"><div>' + mapa + "</div><div>" + tabela(["Item", "Valor"], ident) + "</div></div>" + graf + (txt ? "<p>" + txt + "</p>" : "") + semClima +
@@ -244,28 +244,32 @@
 
   // Clima
   if (R.cl && R.cl.p) (function () {
-    var c = R.cl, ch = c.p.slice(0, 12), ano = c.p[12] || soma(ch);
+    var c = R.cl, ch = c.p.slice(0, 12), ano = c.p[12] || soma(ch), sat = !!c.sat, apx = sat ? "≈ " : "";
     if (ch.some(function (v) { return v === null; })) return;
     var melhor = [0, 0];
     for (var i = 0; i < 12; i++) { var s3 = ch[i] + ch[(i + 1) % 12] + ch[(i + 2) % 12]; if (s3 > melhor[0]) melhor = [s3, i]; }
     var share = melhor[0] / ano * 100, i0 = melhor[1], dest = {}; dest[i0] = dest[(i0 + 1) % 12] = dest[(i0 + 2) % 12] = 1;
     var imx = ch.indexOf(Math.max.apply(null, ch)), imn = ch.indexOf(Math.min.apply(null, ch));
-    var tit = share >= 40 ? "Chuva concentrada de " + MESES_L[i0] + " a " + MESES_L[(i0 + 2) % 12] + ": " + pct(share, 0) + " do ano em três meses" : nf(ano, 0) + " mm de chuva por ano, mais espalhados entre os meses";
+    var tit = (sat ? "Estimativa: " : "") + (share >= 40 ? "Chuva concentrada de " + MESES_L[i0] + " a " + MESES_L[(i0 + 2) % 12] + ": " + pct(share, 0) + " do ano em três meses" : nf(ano, 0) + " mm de chuva por ano, mais espalhados entre os meses");
     var temOk = c.tx && c.tn && c.tx.slice(0, 12).every(function (v) { return v !== null; }) && c.tn.slice(0, 12).every(function (v) { return v !== null; });
-    var k = [[nf(ano, 0) + " mm", "de chuva por ano (normal 1991-2020)"], [nf(ch[imx], 0) + " mm", "em " + MESES_L[imx] + ", o mês mais chuvoso"], [nf(ch[imn], 0) + " mm", "em " + MESES_L[imn] + ", o mais seco"]];
+    var k = [[apx + nf(ano, 0) + " mm", "de chuva por ano (" + (sat ? "estimativa, " : "normal ") + "1991-2020)"], [apx + nf(ch[imx], 0) + " mm", "em " + MESES_L[imx] + ", o mês mais chuvoso"], [apx + nf(ch[imn], 0) + " mm", "em " + MESES_L[imn] + ", o mais seco"]];
     var corpo = "", txt = "";
     if (temOk) {
       var tx = c.tx.slice(0, 12), tn = c.tn.slice(0, 12), mx = Math.max.apply(null, tx), mn = Math.min.apply(null, tn), txMin = Math.min.apply(null, tx);
-      k.push([nf(mn, 1) + " a " + nf(mx, 1) + " °C", "da mínima à máxima média do ano"]);
+      k.push([apx + nf(mn, 1) + " a " + nf(mx, 1) + " °C", "da mínima à máxima média do ano"]);
       corpo = "<h3>Temperatura média por mês</h3>" + linhas(MESES.map(function (m) { return m.charAt(0).toUpperCase() + m.slice(1); }), [["Máxima média", tx, OURO], ["Mínima média", tn, AZUL]], function (v) { return nf(v, 1) + " °C"; }, { h: 185, ymin: Math.max(0, Math.floor((mn - 4) / 5) * 5), labelsX: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], fmtEixo: function (v) { return nf(v, 0); } });
       txt = "A máxima média vai de " + nf(txMin, 1) + " °C em " + MESES_L[tx.indexOf(txMin)] + " a " + nf(mx, 1) + " °C em " + MESES_L[tx.indexOf(mx)] + "; a mínima média mais baixa é de " + nf(mn, 1) + " °C, em " + MESES_L[tn.indexOf(mn)] + ".";
     }
-    var est = titulo(c.n) + " (" + c.uf + ")";
-    var onde = c.km <= 3 ? "Estação " + est + ", no próprio município." : "Estação " + est + ", a " + nf(c.km) + " km do centro de " + NOME + ": o clima da cidade pode ser um pouco diferente.";
-    secao("clima", "Clima", "Clima", tit, kpis(k) + "<h3>Chuva média por mês (mm)</h3>" +
+    var onde = sat
+      ? "Estimativa: não há estação do Inmet com normal climatológica a até 50 km. A chuva vem do CHIRPS, que combina satélite com pluviômetros, na média de 1991 a 2020 " +
+        (c.area === "centro" ? "em volta do centro do município (ele é menor que o quadrado de 5 km da base)" : "no território do município") +
+        "; a temperatura vem da NASA POWER, na média de 1991 a 2020 no centro do município. Num teste com 101 estações do Inmet, o erro típico da chuva anual foi de 5%, e passou de 20% em 9% delas, sobretudo no litoral e na serra; o da temperatura ficou em torno de 1 °C."
+      : (function () { var est = titulo(c.n) + " (" + c.uf + ")"; return c.km <= 3 ? "Estação " + est + ", no próprio município." : "Estação " + est + ", a " + nf(c.km) + " km do centro de " + NOME + ": o clima da cidade pode ser um pouco diferente."; })();
+    secao("clima", sat ? "Clima (estimativa)" : "Clima", "Clima", tit, kpis(k) + "<h3>Chuva média por mês (mm)</h3>" +
       barras(MESES.map(function (m) { return m.charAt(0).toUpperCase() + m.slice(1); }), ch, function (v) { return nf(v, 0); }, { h: 190, destaque: share >= 40 ? dest : {} }) +
       (share >= 40 ? '<p class="leg">Em dourado, os três meses mais chuvosos em sequência.</p>' : "") + corpo + (txt ? "<p>" + txt + "</p>" : "") + '<p class="nota">' + esc(onde) + "</p>" +
-      fonte("Inmet, Normais Climatológicas do Brasil 1991-2020 (estação " + esc(c.cod) + ")."));
+      fonte(sat ? "CHIRPS v2 (Climate Hazards Center, Universidade da Califórnia em Santa Barbara), pelo ClimateSERV (NASA e USAID); NASA POWER (temperatura). Médias de 1991 a 2020."
+        : "Inmet, Normais Climatológicas do Brasil 1991-2020 (estação " + esc(c.cod) + ")."));
   })();
 
   // Eleição 2024
@@ -537,7 +541,7 @@
   // Fontes
   secao("fontes", "Fontes e método", "Fontes e método", "De onde vem cada número",
     tabela(["Tema", "Órgão e base"], [["Território, população, PIB, empresas, agropecuária", "IBGE: API de Localidades e Malhas; SIDRA 4714, 9543, 6579, 5938, 9509, 5457, 3939"],
-      ["Clima", "Inmet: Normais Climatológicas 1991-2020"], ["Educação", "Inep: Ideb por município e rede de ensino"], ["Eleição 2024", "TSE: votação por candidato e município"],
+      ["Clima", "Inmet: Normais Climatológicas 1991-2020; sem estação a até 50 km, CHIRPS (chuva) e NASA POWER (temperatura)"], ["Educação", "Inep: Ideb por município e rede de ensino"], ["Eleição 2024", "TSE: votação por candidato e município"],
       ["Emprego e salários", "MTE: microdados do Novo Caged"], ["Bolsa Família e emendas", "CGU: Portal da Transparência"], ["Comércio exterior", "MDIC/Secex: Comex Stat"],
       ["Contas da prefeitura", "Tesouro Nacional: Siconfi (DCA e RGF)"], ["Repasses da União", "Tesouro Nacional: transferências constitucionais"]].map(function (x) { return [esc(x[0]), esc(x[1])]; }), ["l", "l"]) +
     '<ul class="bul"><li>Um robô baixa os dados direto das bases oficiais pelo código IBGE do município (' + R.c + "). Nenhum número foi digitado à mão.</li>" +
@@ -576,7 +580,7 @@
   if (recUlt) bul.push("<b>Prefeitura:</b> receita corrente de " + din(recUlt[1].co) + " em " + recUlt[0] + ", " + pct((recUlt[1].tr || 0) / recUlt[1].co * 100, 0) + " de tributos próprios e " + pct((recUlt[1].tf || 0) / recUlt[1].co * 100, 0) + " de transferências.");
   var iu = idebUlt("ai", "Municipal");
   if (iu) bul.push("<b>Educação:</b> Ideb de " + nf(iu[1], 1) + " na rede municipal nos anos iniciais em " + iu[0] + (ideb.ai.uf && ideb.ai.uf[3] ? "; a mediana das redes municipais " + DE_UF + " foi " + nf(ideb.ai.uf[3], 1) : "") + ".");
-  if (R.cl && R.cl.p && R.cl.p[12]) bul.push("<b>Clima:</b> " + nf(R.cl.p[12], 0) + " mm de chuva por ano na normal 1991-2020 (estação " + titulo(R.cl.n) + ").");
+  if (R.cl && R.cl.p && R.cl.p[12]) bul.push("<b>Clima:</b> " + (R.cl.sat ? "cerca de " + nf(R.cl.p[12], 0) + " mm de chuva por ano (estimativa por satélite e pluviômetros, 1991-2020)." : nf(R.cl.p[12], 0) + " mm de chuva por ano na normal 1991-2020 (estação " + titulo(R.cl.n) + ")."));
 
   // páginas: capa, resumo, depois as seções
   var total = S.length + 2;
