@@ -1,15 +1,11 @@
 {
- "rodou": "2026-12-15T12:06:02+00:00",
- "clima_diag": {
-  "normais": 223,
-  "com_chuva": 182,
-  "coordenadas": 267,
-  "usadas": 182,
-  "com_chuva_sem_coordenada": []
- },
- "clima": {
-  "estacoes": 182,
-  "municipios_com_estacao": 1787,
-  "s": 6
+ "rodou": "2026-12-15T12:49:09+00:00",
+ "siconfi": {
+  "baixadas_agora": 318,
+  "na_fila": 4148,
+  "erros": 0,
+  "exemplos_erro": [],
+  "ano_fim": 2025,
+  "s": 2416
  }
 }
