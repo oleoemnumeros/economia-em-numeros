@@ -39,7 +39,11 @@ jobs:
       name: github-pages
       url: ${{ steps.publicar.outputs.page_url }}
     steps:
+      # Pega a main de agora, não a do momento do disparo: rodadas que esperaram na fila (concurrency) partiam de uma
+      # versão velha e davam conflito em data/dados.json com a rodada anterior.
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
