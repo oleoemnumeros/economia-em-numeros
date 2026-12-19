@@ -3105,10 +3105,10 @@ def pg_bf_mun(B: Base, m: dict) -> str:
     svg = svg_linhas([{"vals": [m["serie"][k][0] for k in ms], "cor": "a"}], [mes_curtinho(k) for k in ms], f"Gráfico do número de famílias no Bolsa Família em {m['nome']} ({m['sigla']}), mês a mês", unidade="famílias")
     if x["tem_p"]:
         cabec = ["Mês", "Famílias", "Pessoas", "Valor repassado (R$)", "Benefício médio (R$)"]
-        linhas = [(k, m["serie"][k][0], m["serie"][k][1], m["serie"][k][2], m["serie"][k][2] / m["serie"][k][0]) for k in ms]
+        linhas = [(k, m["serie"][k][0], m["serie"][k][1], m["serie"][k][2], m["serie"][k][2] / m["serie"][k][0] if m["serie"][k][0] else None) for k in ms]
     else:
         cabec = ["Mês", "Famílias", "Valor repassado (R$)", "Benefício médio (R$)"]
-        linhas = [(k, m["serie"][k][0], m["serie"][k][2], m["serie"][k][2] / m["serie"][k][0]) for k in ms]
+        linhas = [(k, m["serie"][k][0], m["serie"][k][2], m["serie"][k][2] / m["serie"][k][0] if m["serie"][k][0] else None) for k in ms]   # mês sem família: sem benefício médio
     g = grafico(B, "bf-municipio", f"Famílias no Bolsa Família em {m['nome']} ({m['sigla']})", fonte, svg, cabec, linhas, "Bolsa Família", casas=0,
                 nota='<p class="small">Famílias que receberam o benefício em cada mês, nos últimos 36 meses. A tabela traz também ' + ("pessoas, " if x["tem_p"] else "") + 'valor repassado e benefício médio.</p>',
                 ultimo=f"{nf(u['f'], 0)} famílias ({mes_curto(ult)})", csv_href=csv_href, csv_rotulo="Baixar CSV de todos os municípios")
