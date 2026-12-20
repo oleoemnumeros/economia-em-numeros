@@ -1,10 +1,10 @@
 {
- "rodou": "2026-12-20T07:06:29+00:00",
+ "rodou": "2026-12-20T14:06:47+00:00",
  "clima_sat": {
-  "baixadas_agora": 101,
-  "na_fila": 1795,
+  "baixadas_agora": 72,
+  "na_fila": 1723,
   "erros": 0,
   "exemplos_erro": [],
-  "s": 2801
+  "s": 2824
  }
 }
