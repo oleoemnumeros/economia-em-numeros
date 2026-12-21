@@ -183,6 +183,7 @@ def pagina(R: dict, v: str, goat: str, pdf: str | None, fontes_css: str, base_ur
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(titulo)}</title>
 <meta name="description" content="{html.escape(desc)}">
+<meta name="robots" content="noindex">
 <link rel="canonical" href="{base_url}{R['url']}{REL_URL}">
 <meta property="og:title" content="{html.escape(titulo)}">
 <meta property="og:description" content="{html.escape(desc)}">
