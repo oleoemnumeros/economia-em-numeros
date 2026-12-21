@@ -1,17 +1,15 @@
 {
- "rodou": "2026-12-20T19:30:59+00:00",
+ "rodou": "2026-12-21T00:20:24+00:00",
  "siconfi": {
-  "baixadas_agora": 70,
-  "na_fila": 225,
-  "erros": 24,
+  "baixadas_agora": 222,
+  "na_fila": 3,
+  "erros": 3,
   "exemplos_erro": [
-   "HTTP 429",
-   "HTTP 429",
    "HTTP 429",
    "HTTP 429",
    "HTTP 429"
   ],
   "ano_fim": 2025,
-  "s": 2496
+  "s": 1783
  }
 }
