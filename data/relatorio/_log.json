@@ -1,25 +1,11 @@
 {
- "rodou": "2026-12-21T06:19:24+00:00",
- "emendas": {
-  "municipios": 5424,
-  "ano_max": 2026,
-  "s": 2
- },
- "comex": {
-  "municipios": 3983,
-  "nao_casados": [
-   "Exterior - EX",
-   "Município Não Declarado - ND"
-  ],
-  "ate": "2026-11",
-  "s": 3
- },
+ "rodou": "2026-12-21T16:13:11+00:00",
  "siconfi": {
-  "baixadas_agora": 3,
+  "baixadas_agora": 0,
   "na_fila": 0,
   "erros": 0,
   "exemplos_erro": [],
   "ano_fim": 2025,
-  "s": 49
+  "s": 0
  }
 }
