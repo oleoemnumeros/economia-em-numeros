@@ -1,15 +1,25 @@
 {
- "rodou": "2026-12-21T00:20:24+00:00",
- "siconfi": {
-  "baixadas_agora": 222,
-  "na_fila": 3,
-  "erros": 3,
-  "exemplos_erro": [
-   "HTTP 429",
-   "HTTP 429",
-   "HTTP 429"
+ "rodou": "2026-12-21T06:19:24+00:00",
+ "emendas": {
+  "municipios": 5424,
+  "ano_max": 2026,
+  "s": 2
+ },
+ "comex": {
+  "municipios": 3983,
+  "nao_casados": [
+   "Exterior - EX",
+   "Município Não Declarado - ND"
   ],
+  "ate": "2026-11",
+  "s": 3
+ },
+ "siconfi": {
+  "baixadas_agora": 3,
+  "na_fila": 0,
+  "erros": 0,
+  "exemplos_erro": [],
   "ano_fim": 2025,
-  "s": 1783
+  "s": 49
  }
 }
