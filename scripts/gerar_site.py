@@ -3100,15 +3100,16 @@ def pg_bf_mun(B: Base, m: dict) -> str:
              tile("Valor repassado no mês", *brl_partes(u["v"]), "", "b"),
              tile("Benefício médio", nf(u["medio"], 0), "R$ por família", chg(u["medio"] - u["medio12"], 0, " R$", " em 12 meses") if u["medio12"] is not None else "", "k")]
     ms = sorted(m["serie"])[-36:]
+    medio = lambda k: m["serie"][k][2] / m["serie"][k][0] if m["serie"][k][0] else None   # mês sem família paga: sem benefício médio
     csv_href = "/dados/bolsa-familia-municipios.csv"
     fonte = f'{x["fonte"]}'
     svg = svg_linhas([{"vals": [m["serie"][k][0] for k in ms], "cor": "a"}], [mes_curtinho(k) for k in ms], f"Gráfico do número de famílias no Bolsa Família em {m['nome']} ({m['sigla']}), mês a mês", unidade="famílias")
     if x["tem_p"]:
         cabec = ["Mês", "Famílias", "Pessoas", "Valor repassado (R$)", "Benefício médio (R$)"]
-        linhas = [(k, m["serie"][k][0], m["serie"][k][1], m["serie"][k][2], m["serie"][k][2] / m["serie"][k][0]) for k in ms]
+        linhas = [(k, m["serie"][k][0], m["serie"][k][1], m["serie"][k][2], medio(k)) for k in ms]
     else:
         cabec = ["Mês", "Famílias", "Valor repassado (R$)", "Benefício médio (R$)"]
-        linhas = [(k, m["serie"][k][0], m["serie"][k][2], m["serie"][k][2] / m["serie"][k][0]) for k in ms]
+        linhas = [(k, m["serie"][k][0], m["serie"][k][2], medio(k)) for k in ms]
     g = grafico(B, "bf-municipio", f"Famílias no Bolsa Família em {m['nome']} ({m['sigla']})", fonte, svg, cabec, linhas, "Bolsa Família", casas=0,
                 nota='<p class="small">Famílias que receberam o benefício em cada mês, nos últimos 36 meses. A tabela traz também ' + ("pessoas, " if x["tem_p"] else "") + 'valor repassado e benefício médio.</p>',
                 ultimo=f"{nf(u['f'], 0)} famílias ({mes_curto(ult)})", csv_href=csv_href, csv_rotulo="Baixar CSV de todos os municípios")
@@ -3568,6 +3569,17 @@ def mun_links_irmaos(B: Base, m: dict) -> str:
 
 # ------------------------------------------------------------------ salário por profissão (Novo Caged)
 SAL_URL = "/salarios/"
+
+
+def _sal_indexar() -> set:
+    """Profissões de /salarios/ que ficam no índice do Google (data/indexar_salarios.json). Sem o arquivo, todas ficam."""
+    try:
+        return set(json.loads((RAIZ / "data" / "indexar_salarios.json").read_text(encoding="utf-8"))["slugs"])
+    except (OSError, ValueError, KeyError):
+        return set()
+
+
+SAL_INDEXAR = _sal_indexar()
 F_SAL = "Ministério do Trabalho e Emprego, Novo Caged"
 
 
@@ -3804,7 +3816,8 @@ def pg_sal(B: Base, c: str) -> str:
         desc = (f"Quanto ganha {sal_min(nome)}: salário mediano de contratação de R$ {nf(p50, 0)} no Brasil ({periodo}), "
                 f"com {nf(n, 0)} contratações. Por estado e nas cidades que mais contratam.")
     return pagina(B, sal_url(S, c), titulo, desc,
-                  corpo, "/emprego/", [("/emprego/", "Emprego"), (SAL_URL, "Salários"), (None, nome)])
+                  corpo, "/emprego/", [("/emprego/", "Emprego"), (SAL_URL, "Salários"), (None, nome)],
+                  noindex=bool(SAL_INDEXAR) and S["slug"][c] not in SAL_INDEXAR)
 
 
 def card_sal_mun(B: Base, m: dict) -> str:
@@ -5746,7 +5759,7 @@ def pg_pais(B: Base, p: dict) -> str:
     desc = (f"{nome} em números: " + (f"PIB de {usd_abrev(pib)}, " if pib else "")
             + (f"{pais_fmt('pessoas', pop)} de habitantes, " if pop and pop >= 1e6 else "")
             + "crescimento, inflação, desemprego e comparação com o Brasil. Dados do Banco Mundial.")
-    return pagina(B, pais_url(p), titulo, desc, corpo, PAISES_URL, [(PAISES_URL, "Países"), (None, nome)])
+    return pagina(B, pais_url(p), titulo, desc, corpo, PAISES_URL, [(PAISES_URL, "Países"), (None, nome)], noindex=True)
 
 
 def pais_busca_html(B: Base, rotulo="Busque um país") -> str:
@@ -5887,7 +5900,7 @@ def gerar(dados_path: Path, saida: Path, calendario_path: Path = RAIZ / "data" /
             feitos = set(rel_urls)
             B.rel = {"pdf": {x[2]: x[1] for x in rel_pdfs}, "card": relatorio_site.card_link,
                      "cods": {c for c in B.mun["fichas"] if mun_url(B.mun["mun"][c]) + relatorio_site.REL_URL in feitos}}
-            extras += rel_urls
+            # os relatórios ficam no ar, com noindex, e fora do sitemap
         paginas.append(("/municipios/", pg_mun_hub(B)))
         for a in sorted(B.mun["uf"].values(), key=lambda a: a["nome"]):
             if a["fichas"]:
@@ -5943,7 +5956,7 @@ def gerar(dados_path: Path, saida: Path, calendario_path: Path = RAIZ / "data" /
     (saida / "llms.txt").write_text(LLMS_TXT.replace("__BASE__", BASE), encoding="utf-8")
     extras_set = set(extras)
     prio = {"/": "1.0", "/juros/": "0.9", "/emprego/": "0.9", "/atividade/": "0.9", "/cambio/": "0.9", "/contas-publicas/": "0.9", "/credito/": "0.9", "/industria-e-varejo/": "0.9", "/setor-externo/": "0.9", "/bolsa-familia/": "0.9", "/municipios/": "0.8", "/inflacao/": "0.9", "/calculadora/": "0.8", "/calculadora/reajuste-de-aluguel/": "0.8", "/dados/": "0.5", "/sobre/": "0.3", "/sugestoes/": "0.2", "/contato/": "0.2", "/privacidade/": "0.2"}
-    todos = [c for c, _ in paginas] + extras
+    todos = [c for c, h in paginas if 'name="robots" content="noindex' not in h[:3000]] + extras
     urls = "".join(f"<url><loc>{BASE}{c}</loc><lastmod>{v}</lastmod><priority>{prio.get(c, '0.4' if c in extras_set else '0.6')}</priority></url>" for c in todos)
     (saida / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls + "</urlset>\n", encoding="utf-8")
     return todos
@@ -5956,8 +5969,6 @@ def busca_geral(B: Base, paginas: list) -> str:
     """Índice da busca do cabeçalho (familia-busca.js): [título, endereço, tipo], do mais procurado para o menos."""
     itens = []
     for caminho, html_pg in paginas:
-        if 'name="robots" content="noindex' in html_pg[:3000]:
-            continue
         m = re.search(r"<title>(.*?)</title>", html_pg, re.S)
         if not m:
             continue
