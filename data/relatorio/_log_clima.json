@@ -1,12 +1,12 @@
 {
- "rodou": "2026-12-25T03:53:45+00:00",
+ "rodou": "2026-12-25T11:18:32+00:00",
  "clima_sat": {
-  "baixadas_agora": 125,
-  "na_fila": 127,
+  "baixadas_agora": 118,
+  "na_fila": 9,
   "erros": 1,
   "exemplos_erro": [
    "2605459: CHIRPS sem dados"
   ],
-  "s": 2807
+  "s": 2767
  }
 }
