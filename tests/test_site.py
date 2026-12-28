@@ -35,6 +35,19 @@ class TestSite(unittest.TestCase):
     def ler(self, rel):
         return (self.saida / rel).read_text(encoding="utf-8")
 
+    def test_links_da_bio_do_instagram(self):
+        """/links/: um botão por portal da família e o apoio (7), fora do Google; o rodapé mostra o @ do Instagram."""
+        t = self.ler("links/index.html")
+        miolo = t.split('<ul class="links-bio">')[1].split("</ul>")[0]
+        self.assertEqual(miolo.count("<li>"), 7)
+        for dom in ("oleoemnumeros", "comexemnumeros", "vooemnumeros", "economiaemnumeros", "imoveisemnumeros", "investimentoemnumeros"):
+            self.assertIn(f'href="https://{dom}.com.br/"', miolo)
+        self.assertIn('href="https://apoia.se/familiaemnumeros"', miolo)
+        self.assertEqual(miolo.count("data-goatcounter-click"), 7)
+        self.assertIn('content="noindex"', t)
+        self.assertNotIn("/links/", self.ler("sitemap.xml"))
+        self.assertIn('<a href="https://www.instagram.com/familiaemnumeros/" rel="noopener" target="_blank"><b>@familiaemnumeros</b></a>', t)
+
     def test_imagem_do_resumo(self):
         """Padrão da família: cada resumo com card.png (1200x630), prévia do link e botão "Baixar imagem"; sem imagem, sem o bloco."""
         paginas = sorted((self.saida / "resumo").glob("*/*/index.html"))

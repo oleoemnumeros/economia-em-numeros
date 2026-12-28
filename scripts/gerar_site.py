@@ -949,7 +949,7 @@ def familia_html(atual="Economia em Números") -> str:
     for nome, tema, url, cor in FAMILIA:
         miolo = f'<span class="ponto" style="background:{cor}"></span><span><b>{nome}</b> {tema}</span>'
         itens.append(f'<li>{miolo} <em>você está aqui</em></li>' if nome == atual else f'<li><a href="{url}">{miolo}</a></li>')
-    return ('<div class="familia"><p><b>Família em Números</b> · portais independentes que organizam dados públicos do Brasil · <a href="https://x.com/familianumeros" rel="noopener" target="_blank">Siga no X</a> · <a href="https://www.instagram.com/familiaemnumeros/" rel="noopener" target="_blank">Siga no Instagram</a> · <a href="https://www.linkedin.com/company/familiaemnumeros/" rel="noopener" target="_blank">Siga no LinkedIn</a> · <a href="https://apoia.se/familiaemnumeros" rel="noopener" target="_blank" data-goatcounter-click="apoio/rodape-economia"><b>Apoie a Família em Números</b></a></p>'
+    return ('<div class="familia"><p><b>Família em Números</b> · portais independentes que organizam dados públicos do Brasil · <a href="https://x.com/familianumeros" rel="noopener" target="_blank">Siga no X</a> · Instagram: <a href="https://www.instagram.com/familiaemnumeros/" rel="noopener" target="_blank"><b>@familiaemnumeros</b></a> · <a href="https://www.linkedin.com/company/familiaemnumeros/" rel="noopener" target="_blank">Siga no LinkedIn</a> · <a href="https://apoia.se/familiaemnumeros" rel="noopener" target="_blank" data-goatcounter-click="apoio/rodape-economia"><b>Apoie a Família em Números</b></a></p>'
             f'<ul>{"".join(itens)}</ul></div>')
 
 
@@ -3320,6 +3320,22 @@ def pg_sobre(B: Base) -> str:
                  '<a href="https://imoveisemnumeros.com.br/">Imóveis em Números</a> e <a href="https://investimentoemnumeros.com.br/">Investimento em Números</a>.</p>')
     return pagina(B, "/sobre/", "Como funciona o Economia em Números: fontes e atualização",
                   f"De onde vêm os dados do Economia em Números ({B.fontes_txt}), como são atualizados e o que o site não é.", corpo, "/sobre/", [(None, "Como funciona")])
+
+
+LINKS_URL = "/links/"
+
+
+def pg_links(B: Base) -> str:
+    """Página de links da bio do Instagram: os portais da família e o apoio. Fora do Google: só repete endereços."""
+    chave = {url.rstrip("/"): k for k, (_, url, _) in PORTAIS.items()}
+    itens = "".join(f'<li><a href="{url}" data-goatcounter-click="links/{chave[url.rstrip("/")]}"><span class="ponto" style="background:{cor}"></span>'
+                    f'<span><b>{esc(nome)}</b> {esc(tema)}</span></a></li>' for nome, tema, url, cor in FAMILIA)
+    itens += ('<li><a class="apoio" href="https://apoia.se/familiaemnumeros" rel="noopener" data-goatcounter-click="links/apoio">'
+              '<span><b>Apoie a Família em Números</b> no Apoia.se</span></a></li>')
+    corpo = card('<h1>Família em Números</h1><p class="lede">Dados públicos do Brasil, organizados e fáceis de consultar. Escolha um portal:</p>'
+                 f'<ul class="links-bio">{itens}</ul>')
+    return pagina(B, LINKS_URL, "Links da Família em Números", "Os seis portais da Família em Números e a página de apoio ao projeto.",
+                  corpo, LINKS_URL, noindex=True)
 
 
 def pg_404(B: Base) -> str:
@@ -5839,7 +5855,7 @@ def gerar(dados_path: Path, saida: Path, calendario_path: Path = RAIZ / "data" /
     if saida.exists():
         shutil.rmtree(saida)
     saida.mkdir(parents=True)
-    paginas = [("/", pg_inicio(B)), ("/juros/", pg_juros(B))] + ([("/juros/focus/", pg_focus_hist(B))] if B.focus_hist else []) + [ ("/inflacao/", pg_inflacao(B)), ("/calculadora/", pg_calc(B))] + ([(ALUGUEL_URL, pg_aluguel(B))] if B.igpm_m else []) + [ ("/sobre/", pg_sobre(B)), ("/sugestoes/", pg_sugestoes(B)), ("/contato/", pg_contato(B)), ("/privacidade/", pg_privacidade(B))]
+    paginas = [("/", pg_inicio(B)), ("/juros/", pg_juros(B))] + ([("/juros/focus/", pg_focus_hist(B))] if B.focus_hist else []) + [ ("/inflacao/", pg_inflacao(B)), ("/calculadora/", pg_calc(B))] + ([(ALUGUEL_URL, pg_aluguel(B))] if B.igpm_m else []) + [ ("/sobre/", pg_sobre(B)), ("/sugestoes/", pg_sugestoes(B)), ("/contato/", pg_contato(B)), ("/privacidade/", pg_privacidade(B)), (LINKS_URL, pg_links(B))]
     if B.sal:
         paginas.append((SAL_URL, pg_sal_hub(B)))
         for c in B.sal["slug"]:
