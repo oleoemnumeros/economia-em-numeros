@@ -327,3 +327,20 @@ ul.regras li{margin:6px 0}
 .secao-titulo{font-size:1.15rem;margin:22px 4px 10px}
 a.ir{white-space:normal;padding:8px 14px;max-width:100%}
 .card.rel-chamada{border-left:4px solid #b58900}
+/* /links/: página da bio do Instagram */
+.links-bio{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px;max-width:520px}
+.links-bio a{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--muted);text-decoration:none}
+.links-bio a:hover{border-color:var(--eco)}
+.links-bio b{display:block;color:var(--ink)}
+.links-bio .ponto{width:12px;height:12px;border-radius:50%;flex:none}
+.links-bio a.apoio{background:var(--eco);border-color:var(--eco);color:var(--eco-sobre)}
+.links-bio a.apoio b{color:inherit}
+/* Radar do Município: lista de espera */
+.radar details{margin-top:12px}
+.radar summary{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:var(--eco);color:var(--eco-sobre);font-weight:600;cursor:pointer;list-style:none}
+.radar summary::-webkit-details-marker{display:none}
+.radar summary:focus-visible{outline:2px solid var(--eco);outline-offset:2px}
+.radar form{margin-top:16px}
+.sug label.aceite{display:flex;align-items:flex-start;gap:10px;font-weight:400}
+.sug label.aceite input{width:20px;height:20px;min-height:0;flex:none;margin:2px 0 0;padding:0}
+.radar-ok{font-weight:600}
