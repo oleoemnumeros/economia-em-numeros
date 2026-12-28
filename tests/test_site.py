@@ -35,6 +35,21 @@ class TestSite(unittest.TestCase):
     def ler(self, rel):
         return (self.saida / rel).read_text(encoding="utf-8")
 
+    def test_radar_do_municipio(self):
+        """Radar: bloco de lista de espera na ficha e no FPM, com consentimento, eventos por cidade e aviso na privacidade."""
+        m = {"nome": "Sant'Ana <do> Sul", "sigla": "BA", "cod": "2900000", "links": {}}
+        h = g.radar_card(m, "fpm")
+        for trecho in ('data-goatcounter-click="radar/clique/fpm/2900000"', 'data-evento="radar/cadastro/fpm/2900000"', 'type="checkbox" name="consentimento"',
+                       'href="/privacidade/#radar"', "R$ 29,90 por mês", "O Radar ainda não existe", "não gera cobrança"):
+            self.assertIn(trecho, h)
+        self.assertEqual(h.count(" required"), 2)                 # e-mail e consentimento
+        self.assertNotIn("<do>", h)
+        self.assertNotIn("royalties", h)                         # só cita o que a cidade tem
+        todos = g.radar_card({**m, "links": {"oleo": "/x/", "comex": "/y/"}}, "ficha")
+        self.assertIn("FPM, royalties e exportações", todos)
+        self.assertIn('id="radar"', self.ler("privacidade/index.html"))
+        self.assertTrue((self.saida / "assets" / "radar.js").exists())
+
     def test_links_da_bio_do_instagram(self):
         """/links/: um botão por portal da família e o apoio (7), fora do Google; o rodapé mostra o @ do Instagram."""
         t = self.ler("links/index.html")

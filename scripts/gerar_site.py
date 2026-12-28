@@ -3203,12 +3203,45 @@ def pg_sugestoes(B: Base) -> str:
                   corpo, "/sugestoes/", [(None, "Sugestões e críticas")])
 
 
+# ---------------------------------------------------------------- Radar do Município (teste com lista de espera)
+# O Radar ainda não existe: o bloco mede o interesse. Critério: 30 cadastros em 30 dias a partir da publicação.
+# Eventos no GoatCounter: radar/clique/<origem>/<ibge> (abriu o formulário) e radar/cadastro/<origem>/<ibge> (enviou).
+RADAR_PRECO = "R$ 29,90"
+RADAR_TERMO = "Aceito receber por e-mail avisos sobre o Radar do Município"
+
+
+def junta_e(itens: list) -> str:
+    return itens[0] if len(itens) == 1 else ", ".join(itens[:-1]) + " e " + itens[-1]
+
+
+def radar_card(m: dict, origem: str) -> str:
+    """Lista de espera do Radar na ficha e na página de FPM. Só cita royalties e exportações onde a cidade tem página desses dados."""
+    cid = f"{m['nome']} ({m['sigla']})"
+    temas = junta_e(["FPM"] + (["royalties"] if m["links"].get("oleo") else []) + (["exportações"] if m["links"].get("comex") else []))
+    return ('<div class="card radar"><span class="eyebrow">Em teste · lista de espera</span>'
+            f'<h2>Radar de {esc(m["nome"])}</h2>'
+            f'<p>Um aviso por e-mail quando sair dado novo da cidade: {temas}, com a variação e a posição no ranking. '
+            f'O Radar ainda não existe: queremos saber se interessa. O preço em estudo é de {RADAR_PRECO} por mês. Entrar na lista é grátis e não gera cobrança.</p>'
+            f'<details><summary data-goatcounter-click="radar/clique/{origem}/{m["cod"]}" data-goatcounter-title="Radar: abriu o formulário">Quero saber do Radar</summary>'
+            f'<form class="sug radar-form" method="post" action="https://formsubmit.co/{FORM_EMAIL}" data-ajax="https://formsubmit.co/ajax/{FORM_EMAIL}" '
+            f'data-evento="radar/cadastro/{origem}/{m["cod"]}">'
+            '<label>Seu e-mail<input type="email" name="email" required maxlength="120" autocomplete="email"></label>'
+            f'<label class="aceite"><input type="checkbox" name="consentimento" value="{RADAR_TERMO}" required>'
+            f'<span>{RADAR_TERMO}. Posso sair da lista quando quiser. <a href="/privacidade/#radar">Como usamos o seu e-mail</a></span></label>'
+            f'<input type="hidden" name="_subject" value="[Radar] {esc(cid)}"><input type="hidden" name="_template" value="table">'
+            f'<input type="hidden" name="cidade" value="{esc(cid)}"><input type="hidden" name="ibge" value="{m["cod"]}">'
+            f'<input type="hidden" name="origem" value="economia-{origem}">'
+            '<input class="hp" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">'
+            '<button type="submit">Entrar na lista</button><p class="sug-msg" role="status" aria-live="polite"></p></form></details></div>'
+            '<script src="/assets/radar.js" defer></script>')
+
+
 # Google AdSense (anúncios automáticos; o ads.txt na raiz autoriza a conta)
 ADSENSE_CLIENT = "ca-pub-6821901461220676"
 
 # Páginas de privacidade e contato (exigidas para anúncios e boa prática de LGPD). O texto é o mesmo em toda a Família em Números.
-PRIVACIDADE_HTML = """<p class="lede">Esta página explica quais dados o __NOME__ coleta, por que coleta e quais são os seus direitos. Em resumo: não pedimos cadastro, não vendemos dados e não usamos cookies de rastreamento próprios.</p>
-<p class="small">Última atualização: 18 de novembro de 2026.</p>
+PRIVACIDADE_HTML = """<p class="lede">Esta página explica quais dados o __NOME__ coleta, por que coleta e quais são os seus direitos. Em resumo: a consulta é livre e sem cadastro, não vendemos dados e não usamos cookies de rastreamento próprios.</p>
+<p class="small">Última atualização: 28 de dezembro de 2026.</p>
 
 <h2>Quem somos</h2>
 <p>O __NOME__ faz parte da Família em Números, um grupo de portais independentes que organizam dados públicos do Brasil. Não temos ligação com órgãos do governo nem com as empresas citadas nos dados. Para qualquer assunto de privacidade, escreva para <a href="mailto:__EMAIL__">__EMAIL__</a>.</p>
@@ -3217,6 +3250,7 @@ PRIVACIDADE_HTML = """<p class="lede">Esta página explica quais dados o __NOME_
 <ul>
 <li><strong>Estatísticas de visitas.</strong> Usamos o GoatCounter, um contador sem cookies que guarda dados agregados, como a página aberta, o site de origem, o tipo de aparelho e de navegador e o país. Ele não identifica quem visita. Serve para saber quais páginas são úteis.</li>
 <li><strong>Mensagens.</strong> Se você usar o formulário de <a href="__HREF_SUG__">Sugestões e críticas</a> ou escrever para o e-mail do portal, recebemos o que você escrever e, se informar, o seu nome e o seu e-mail. Usamos só para ler e responder. O formulário é entregue pelo serviço FormSubmit (formsubmit.co).</li>
+<li id="radar"><strong>Lista de espera do Radar do Município.</strong> Se você entrar na lista, recebemos o seu e-mail, a cidade escolhida e a página de onde veio, com base no seu consentimento. Usamos só para avisar sobre o Radar. O envio passa pelo FormSubmit, que guarda uma cópia por 30 dias. Para sair da lista, escreva para <a href="mailto:__EMAIL__">__EMAIL__</a> e apagamos o seu e-mail. Se o Radar não for adiante, a lista inteira é apagada.</li>
 <li><strong>Dados técnicos de acesso.</strong> O site é hospedado no GitHub Pages, que, como qualquer servidor, pode registrar o endereço IP de quem acessa. As fontes de letra vêm do Google Fonts, que também recebe o endereço IP de quem abre a página.__MAPA__</li>
 </ul>
 
@@ -4289,7 +4323,7 @@ def pg_fpm_mun(B: Base, m: dict) -> str:
                 f'<a href="{mun_url(m)}">Veja de onde vem e para onde vai o dinheiro da prefeitura</a>.</p>')
     texto = card(peso + FPM_TEXTO + f'<p class="small"><a href="{FPM_URL}">FPM de todos os municípios</a> · <a href="{mun_url(m)}">PIB e contas de {esc(m["nome"])}</a></p>')
     rel = B.rel["card"](m, mun_url(m), m["cod"] in B.rel["pdf"], "fpm") if getattr(B, "rel", None) and m["cod"] in B.rel["cods"] else ""
-    corpo = f'{hero}<div class="tiles">{"".join(tiles)}</div>{rel}{fpm_extra_card(B, m, f)}{g}{colunas([dec, comp])}{fpm_outros_card(B, m, f)}{fpm_busca_html(B)}{texto}'
+    corpo = f'{hero}<div class="tiles">{"".join(tiles)}</div>{rel}{fpm_extra_card(B, m, f)}{g}{radar_card(m, "fpm")}{colunas([dec, comp])}{fpm_outros_card(B, m, f)}{fpm_busca_html(B)}{texto}'
     desc = (f"{nome} recebeu {brl_abrev(f['u'])} de FPM em {mes_nome(ult)} e {brl_abrev(f['ytd'])} em {ano}. "
             "Repasses mês a mês e por decêndio (dias 10, 20 e 30), comparação com cidades vizinhas e dados do Tesouro Nacional.")
     cont = [("economia", mun_url(m), f"População e PIB de {m['nome']}", "De onde vem e para onde vai o dinheiro da prefeitura"),
@@ -4564,7 +4598,7 @@ def pg_mun(B: Base, m: dict) -> str:
         dest = aviso
     rel = B.rel["card"](m, mun_url(m), m["cod"] in B.rel["pdf"], "ficha") if getattr(B, "rel", None) and m["cod"] in B.rel["cods"] else ""
     corpo = (f'{hero}<div class="tiles{" t5" if len(tiles) == 5 else ""}">{"".join(tiles)}</div>{rel}'
-             f'{colunas(graf) if len(graf) > 1 else "".join(graf)}{comp}{dest}{card_divida_mun(B, m)}{card_fpm_mun(B, m)}{card_emp_mun(B, m)}{card_sal_mun(B, m)}{mun_busca_html(B, "Busque outra cidade")}{mun_mesmo_porte(B, m)}{mun_links_irmaos(B, m)}'
+             f'{colunas(graf) if len(graf) > 1 else "".join(graf)}{radar_card(m, "ficha")}{comp}{dest}{card_divida_mun(B, m)}{card_fpm_mun(B, m)}{card_emp_mun(B, m)}{card_sal_mun(B, m)}{mun_busca_html(B, "Busque outra cidade")}{mun_mesmo_porte(B, m)}{mun_links_irmaos(B, m)}'
              + card(mun_texto(B) + f'<p class="small"><a href="/municipios/{uf["slug"]}/">Ver as cidades {uf_de(m["uf2"], esc(uf["nome"]))}</a> · <a href="/municipios/">Municípios do Brasil</a></p>'))
     desc = (f"A população de {nome} é de {nf(m['pop'], 0)} habitantes ({x['pop_ano']}) e o PIB é de {brl_abrev(m['pib'])} em {x['pib_ano']} (R$ {nf(m['pc'], 0)} per capita)"
             + (f", receita da prefeitura de {brl_abrev(c['rec']['total'])} e gastos por área" if c else "")
@@ -5961,7 +5995,7 @@ def gerar(dados_path: Path, saida: Path, calendario_path: Path = RAIZ / "data" /
     # arquivos estáticos
     (saida / "assets").mkdir(exist_ok=True)
     v = dados["gerado_em"][:10]
-    for nome in ("relatorio.js", "relatorio.css", "estilo.css", "calc.js", "aluguel.js", "graficos.js", "busca.js", "familia.js", "familia-graficos.js", "familia-compartilhar.js", "familia-busca.js"):
+    for nome in ("radar.js", "relatorio.js", "relatorio.css", "estilo.css", "calc.js", "aluguel.js", "graficos.js", "busca.js", "familia.js", "familia-graficos.js", "familia-compartilhar.js", "familia-busca.js"):
         shutil.copy(SITE / nome, saida / "assets" / nome)
     shutil.copy(SITE / "favicon.svg", saida / "favicon.svg")
     if not desenhar_og(B, saida / "assets" / "og.png"):          # sem Pillow, usa a imagem pronta
