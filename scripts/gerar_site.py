@@ -2837,6 +2837,8 @@ def bf_comparacao(B: Base, m: dict) -> str:
 # em dezembro, antecipado para terminar até o dia 23. Feriados nacionais, segunda e terça de Carnaval e Corpus Christi não contam.
 # A regra reproduz o calendário oficial de 2026 mês a mês (conferido em 04/12/2026); serve de previsão enquanto o ano não é publicado.
 # Quando o MDS divulgar um ano (costuma sair no fim de dezembro), copiar as datas para BF_OFICIAL.
+# A partir de 2027 o MDS paga em quatro dias úteis (portaria de 22/12/2026): bf_previsao ainda segue a regra antiga dos 10 dias
+# e precisa ser revista antes de mostrar a previsão de 2028 (a partir de novembro de 2027).
 BF_CAL_URL = "/bolsa-familia/calendario/"
 BF_ORDEM_NIS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 0)
 BF_OFICIAL = {  # ano -> mês -> dias para NIS 1, 2, ..., 9, 0 (Portaria MDS nº 954/2023; calendário 2026 divulgado em 23/12/2025)
@@ -2846,9 +2848,20 @@ BF_OFICIAL = {  # ano -> mês -> dias para NIS 1, 2, ..., 9, 0 (Portaria MDS nº
            # outubro a dezembro: calendário extraordinário (Portaria MDS nº 1.221, de 16/10/2026, por causa do El Niño): NIS 1 no 1º dia,
            # NIS 2 no 2º e todos os demais no 3º. Vigência de três meses, prorrogável por igual período.
            10: [19, 20] + [21] * 8, 11: [16, 17] + [18] * 8, 12: [10, 11] + [14] * 8},
+    # 2027 (portaria do MDS de 22/12/2026, calendário divulgado em 24/12/2026): pagamento em quatro dias úteis seguidos.
+    # Janeiro e fevereiro (transição): NIS 1, NIS 2, NIS 3 e todos os demais no 4º dia.
+    # Março a dezembro: NIS 1 e 2 no 1º dia; 3, 4 e 5 no 2º; 6, 7 e 8 no 3º; 9 e 0 no 4º.
+    2027: {1: [18, 19, 20] + [21] * 7, 2: [15, 16, 17] + [18] * 7,
+           **{m: [d] * 2 + [d + 1] * 3 + [d + 2] * 3 + [d + 3] * 2
+              for m, d in ((3, 16), (4, 13), (5, 18), (6, 15), (7, 13), (8, 17), (9, 14), (10, 19), (11, 16), (12, 14))}},
 }
+BF_NOTAS = {2027: "Novo modelo do MDS para 2027: o pagamento passa a ser feito em quatro dias úteis seguidos. Em janeiro e fevereiro "
+                  "(transição), NIS 1, NIS 2 e NIS 3 recebem em dias separados e os demais finais juntos no quarto dia; de março a dezembro, "
+                  "finais 1 e 2 no primeiro dia, 3, 4 e 5 no segundo, 6, 7 e 8 no terceiro e 9 e 0 no quarto."}
 BF_EXTRA = {(2026, 10), (2026, 11), (2026, 12)}
-BF_FONTES = [("MDS: Informe Bolsa Família nº 133 (calendário extraordinário de out. a dez. de 2026)",
+BF_FONTES = [("MDS: Bolsa Família terá calendário de pagamentos concentrado em quatro dias úteis (calendário de 2027)",
+              "https://www.gov.br/mds/pt-br/noticias-e-conteudos/Noticias/2026/bolsa-familia-tera-calendario-de-pagamentos-concentrado-em-quatro-dias-uteis"),
+             ("MDS: Informe Bolsa Família nº 133 (calendário extraordinário de out. a dez. de 2026)",
               "https://www.gov.br/mds/pt-br/acoes-e-programas/bolsa-familia/informes/informe-bolsa-familia-133"),
              ("MDS: Informe Bolsa Família nº 104 (calendário de 2026)",
               "https://www.gov.br/mds/pt-br/acoes-e-programas/bolsa-familia/informes/informe-bolsa-familia-104")]
@@ -2930,6 +2943,14 @@ def pg_bf_cal(B: Base) -> str:
     if (a, m) in BF_EXTRA:
         resumo = (f"O Bolsa Família de {mes_txt} será pago em <strong>três datas</strong>: NIS final 1 em <strong>{_data_curta(a, m, dias[0])}</strong>, "
                   f"final 2 em <strong>{_data_curta(a, m, dias[1])}</strong> e todos os demais finais em <strong>{_data_curta(a, m, dias[2])}</strong>.")
+    elif len(set(dias)) < len(dias):
+        grupos = {}
+        for nis, d in zip(BF_ORDEM_NIS, dias):
+            grupos.setdefault(d, []).append(str(nis))
+        partes = [("finais " + ", ".join(f[:-1]) + " e " + f[-1] if len(f) > 2 else "finais " + " e ".join(f) if len(f) == 2 else "final " + f[0])
+                  + f" em <strong>{_data_curta(a, m, d)}</strong>" for d, f in grupos.items()]
+        resumo = (f"O Bolsa Família de {mes_txt} {'será' if of else 'deve ser'} pago em <strong>{len(grupos)} datas</strong>, pelo final do NIS: "
+                  + ", ".join(partes[:-1]) + " e " + partes[-1] + ".")
     else:
         resumo = (f"O Bolsa Família de {mes_txt} {'será' if of else 'deve ser'} pago de <strong>{_data_curta(a, m, dias[0])}</strong> (NIS final 1) "
                   f"a <strong>{_data_curta(a, m, dias[-1])}</strong> (NIS final 0), um dia para cada final do NIS.")
@@ -2946,7 +2967,7 @@ def pg_bf_cal(B: Base) -> str:
     anos = []
     for ano in sorted({a, prox_ano}):
         c_, o_ = bf_cal(ano)
-        nota = ("Calendário oficial divulgado pelo MDS." if o_ else
+        nota = (("Calendário oficial divulgado pelo MDS. " + BF_NOTAS.get(ano, "")).strip() if o_ else
                 f"<b>Previsão.</b> O MDS ainda não divulgou o calendário de {ano} (o de cada ano costuma sair no fim de dezembro). "
                 "As datas seguem a regra usada nos anos anteriores: os últimos 10 dias úteis de cada mês, e em dezembro até o dia 23. "
                 "Essa regra reproduz todas as datas oficiais de 2026. O calendário extraordinário de três dias pode ser prorrogado, o que mudaria os primeiros meses.")
