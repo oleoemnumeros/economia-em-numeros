@@ -1,11 +1,11 @@
 {
- "rodou": "2027-01-01T16:55:21+00:00",
+ "rodou": "2027-01-02T00:11:35+00:00",
  "siconfi": {
-  "baixadas_agora": 0,
+  "baixadas_agora": 7,
   "na_fila": 0,
   "erros": 0,
   "exemplos_erro": [],
   "ano_fim": 2025,
-  "s": 1
+  "s": 68
  }
 }
