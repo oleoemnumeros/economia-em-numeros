@@ -1,5 +1,5 @@
 {
- "rodou": "2027-01-02T06:18:09+00:00",
+ "rodou": "2027-01-02T13:51:56+00:00",
  "clima_sat": {
   "baixadas_agora": 0,
   "na_fila": 1,
@@ -7,6 +7,6 @@
   "exemplos_erro": [
    "2605459: CHIRPS sem dados"
   ],
-  "s": 212
+  "s": 167
  }
 }
